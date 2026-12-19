@@ -285,7 +285,6 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     thingsToDo: day.thingsToDo,
     wishlistIdeas: day.ideasWishlist,
     nearby: day.nearby,
-    nearbyStarts: day.nearbyStarts,
     revealNudges,
     forExtras: { rows, day, costs, openDay, hiddenStopIds: v.hiddenStopIds },
   };

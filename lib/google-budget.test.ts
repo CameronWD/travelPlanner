@@ -6,7 +6,6 @@ describe("dailyCap", () => {
     expect(GOOGLE_SHARE).toBe(1);
     expect(dailyCap("routes")).toBe(333);
     expect(dailyCap("venue-details")).toBe(33);
-    expect(dailyCap("nearby-search")).toBe(33);
     expect(dailyCap("venue-status")).toBe(166);
     expect(dailyCap("static-maps")).toBe(333);
   });

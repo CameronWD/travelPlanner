@@ -155,7 +155,6 @@ const ALLOWLIST: Record<string, string[]> = {
     "restoreTrip",
     "setPackingListsOpen",
     "setTripHardEndDate",
-    "setWhatsAroundEnabled",
     "updateTrip",
   ],
   "share-visits.ts": ["listShareVisits"],
@@ -163,7 +162,6 @@ const ALLOWLIST: Record<string, string[]> = {
   "venue-details.ts": ["venueDetailsForPick"],
   "votes.ts": ["clearVote", "setVote"],
   "welcome.ts": ["markWelcomeSeen"],
-  "whats-around.ts": ["whatsAround"],
 };
 
 const ACTIONS_DIR = path.resolve(__dirname, "../server/actions");

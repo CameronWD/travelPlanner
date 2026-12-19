@@ -22,8 +22,6 @@ export interface TodayTileProps {
   nextTransport: { label: string; mode?: string; depTimeLabel?: string | null; depZone?: string | null } | null;
   /** Tonight's stay. */
   tonight: { name: string; address: string | null } | null;
-  /** The "What's around" entry point — absent when the Trip has it off. */
-  whatsAround?: ReactNode;
   /** The "Something unplanned" quick add. */
   unplanned?: ReactNode;
   /** Waiting Unplanned rows from the Outbox, under the plan. */
@@ -37,7 +35,7 @@ const SECTION_HEADING = "text-label text-muted-foreground";
  * Transport and tonight's stay in one white card, headed by the day label and
  * today's Day title. Links on to the full day view.
  */
-export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nextTransport, tonight, whatsAround, unplanned, waiting }: TodayTileProps) {
+export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nextTransport, tonight, unplanned, waiting }: TodayTileProps) {
   const ModeIcon = TRANSPORT_MODE_META[nextTransport?.mode as TransportMode]?.icon ?? Plane;
   const leaves = nextTransport?.depTimeLabel
     ? `Leaves ${nextTransport.depTimeLabel}${nextTransport.depZone ? ` ${nextTransport.depZone}` : ""}`
@@ -51,7 +49,6 @@ export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nex
           <span className="text-body font-bold text-muted-foreground">{formatDayLabel(dateISO)}</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-3">
-          {whatsAround}
           {unplanned}
           <AppLink
             href={dayHref}

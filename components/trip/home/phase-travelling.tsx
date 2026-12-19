@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { CalendarDays, ArrowRight } from "lucide-react";
-import { formatDayLabel, formatLongDate } from "@/lib/dates";
+import { formatLongDate } from "@/lib/dates";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
 import { countdownFor, type Countdown } from "@/lib/countdown";
@@ -23,7 +23,6 @@ import { Timeline } from "@/components/trip/timeline";
 import { DayMapPanel } from "@/components/trip/day-map-panel";
 import { NearbyWishlist } from "@/components/trip/nearby-wishlist";
 import { DayIdeas } from "@/components/trip/day-ideas";
-import { WhatsAroundSheet } from "@/components/trip/whats-around-sheet";
 import { directionsBackUrl } from "@/lib/map/maps";
 import { AttachmentLinks } from "@/components/trip/attachment-links";
 import { TodaysJournal } from "@/components/trip/todays-journal";
@@ -218,7 +217,6 @@ export async function PhaseTravelling({
           <NearbyWishlist tripId={tripId} date={effectiveDate} items={nearby} />
         )}
       </Suspense>
-      <Suspense fallback={<HomeSectionSkeleton />}>{whatsAroundFor(tripId, model)}</Suspense>
     </div>
   );
 }
@@ -296,20 +294,6 @@ async function Awaited({ node }: { node: Promise<ReactNode> }) {
 // Desktop (lg+) — spec D
 // ---------------------------------------------------------------------------
 
-function whatsAroundFor(tripId: string, model: TravellingLeadView) {
-  if (!model.trip.whatsAroundEnabled || (model.nearbyStarts.length === 0 && !model.isWithinTrip)) return null;
-  return (
-    <WhatsAroundSheet
-      tripId={tripId}
-      date={model.effectiveDate}
-      dateLabel={formatDayLabel(model.effectiveDate)}
-      stopId={model.effectiveStop?.id ?? null}
-      startPoints={model.nearbyStarts}
-      allowNearMe={model.isWithinTrip}
-    />
-  );
-}
-
 /** The countdown tile's number: "Day N of M" inside the Trip's dates, the
  * same count the phone header shows (day 1 included — never "Today"). */
 function travellingCountdown(model: DatedTravellingHome): Countdown {
@@ -331,7 +315,6 @@ function TravellingDesktop({
   nextSteps?: ReactNode;
 }) {
   const { effectiveDate, effectiveStop, spend, todaysJournal, todaysSnacks } = model;
-  const whatsAround = whatsAroundFor(tripId, model);
   const stopLine = effectiveStop
     ? effectiveStop.country
       ? `${effectiveStop.name}, ${effectiveStop.country}`
@@ -386,7 +369,6 @@ function TravellingDesktop({
           }
           nextTransport={model.nextTransport}
           tonight={model.tonightAccom ? { name: model.tonightAccom.name, address: model.tonightAccom.address } : null}
-          whatsAround={whatsAround}
           unplanned={model.unplannedAdd ? <UnplannedButton tripId={tripId} {...model.unplannedAdd} /> : undefined}
           waiting={
             model.unplannedAdd ? (

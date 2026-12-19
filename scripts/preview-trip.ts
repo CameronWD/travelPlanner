@@ -272,7 +272,6 @@ export function buildPreviewPlan(
     homeAddressLat: t.homeAddressLat,
     homeAddressLng: t.homeAddressLng,
     roundTrip: t.roundTrip,
-    whatsAroundEnabled: t.whatsAroundEnabled,
     packingListsOpen: t.packingListsOpen,
     drivingWindingFactor: t.drivingWindingFactor,
     drivingAvgSpeedKph: t.drivingAvgSpeedKph,

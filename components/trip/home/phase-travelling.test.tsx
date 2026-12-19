@@ -161,9 +161,6 @@ vi.mock("@/components/trip/home/desktop/countdown-polaroid", () => ({
 }));
 vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => null }));
 vi.mock("@/components/trip/day-ideas", () => ({ DayIdeas: () => null }));
-vi.mock("@/components/trip/whats-around-sheet", () => ({
-  WhatsAroundSheet: ({ allowNearMe }: { allowNearMe: boolean }) => <i data-testid="whats-around" data-near-me={String(allowNearMe)} />,
-}));
 vi.mock("@/components/trip/day-entry-link", () => ({ DayEntryLink: (p: { children: React.ReactNode }) => <button type="button">{p.children}</button> }));
 vi.mock("@/components/trip/map-link", () => ({ MapLink: () => null }));
 vi.mock("@/components/trip/spend-so-far-card", () => ({ SpendSoFarCard: () => <p>Paid so far</p> }));
@@ -233,7 +230,6 @@ const { DayIdeas } = await import("@/components/trip/day-ideas");
 const { NearbyWishlist } = await import("@/components/trip/nearby-wishlist");
 const { MapLink } = await import("@/components/trip/map-link");
 const { OfflineLine } = await import("@/components/trip/home/offline-line");
-const { WhatsAroundSheet } = await import("@/components/trip/whats-around-sheet");
 
 // Server components aren't run through a renderer here (see file-header note),
 // so a mocked child is never actually invoked. To assert its props without
@@ -338,60 +334,6 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
 
     expect(findElementByType(tree, NearbyWishlist)).not.toBeNull();
     expect(findElementByType(tree, DayIdeas)).toBeNull();
-  });
-
-  it("mounts What's around with the Stop as the start point when the Trip has it on", async () => {
-    pinClockInsideStay();
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", whatsAroundEnabled: true });
-    vi.mocked((await import("@/lib/itinerary")).effectiveTodayISO).mockReturnValue("2026-01-05");
-    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1" } });
-
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-
-    const sheet = findElementByType(tree, WhatsAroundSheet);
-    expect(sheet?.props.tripId).toBe("trip-1");
-    expect(sheet?.props.stopId).toBe("stop-1");
-    expect(sheet?.props.startPoints).toEqual([{ key: "stop:stop-1", label: "Munich", from: { kind: "stop", id: "stop-1" } }]);
-  });
-
-  it.each([
-    ["2000-01-01", "2999-01-10", true],
-    ["2026-01-01", "2026-01-10", false],
-  ])("passes allowNearMe = isWithinTrip to What’s around (%s..%s -> %s)", async (startDate, endDate, within) => {
-    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", whatsAroundEnabled: true });
-    vi.mocked((await import("@/lib/itinerary")).effectiveTodayISO).mockReturnValue("2026-01-05");
-    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1" } });
-
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-
-    expect(findElementByType(tree, WhatsAroundSheet)?.props.allowNearMe).toBe(within);
-  });
-
-  it.each([
-    ["2026-01-01", "2026-01-10", false],
-    ["2000-01-01", "2999-01-10", true],
-  ])("with no located start point, renders What’s around only when Near me is possible (%s..%s -> %s)", async (startDate, endDate, shown) => {
-    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", whatsAroundEnabled: true });
-    vi.mocked((await import("@/lib/itinerary")).effectiveTodayISO).mockReturnValue("2026-01-05");
-    stopFindManyMock.mockResolvedValue([
-      { id: "stop-1", name: "Munich", country: "Germany", countryCode: "de", lat: null, lng: null, timezone: "Europe/Berlin", arriveDate: startDate, departDate: endDate, sortOrder: 0 },
-    ]);
-    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1" } });
-
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-
-    const sheet = findElementByType(tree, WhatsAroundSheet);
-    expect(sheet !== null).toBe(shown);
-    if (sheet) expect(sheet.props.startPoints).toEqual([]);
-  });
-
-  it("renders no What's around entry point when the Trip has it off", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", whatsAroundEnabled: false });
-    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1" } });
-
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-
-    expect(findElementByType(tree, WhatsAroundSheet)).toBeNull();
   });
 
   it("mounts DayIdeas (not NearbyWishlist) on a free-form day with the day's Stop's things to do", async () => {
@@ -917,17 +859,6 @@ describe("PhaseTravelling desktop layout (spec D)", () => {
   const desktop = (extra: Record<string, unknown> = {}) =>
     PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null, ...extra });
 
-  it.each([
-    ["2000-01-01", "2999-01-10", true],
-    ["2026-01-01", "2026-01-10", false],
-  ])("desktop Today tile gets allowNearMe = isWithinTrip (%s..%s -> %s)", async (startDate, endDate, within) => {
-    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", whatsAroundEnabled: true });
-
-    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null }));
-
-    expect(dom.querySelector('[data-testid="whats-around"]')?.getAttribute("data-near-me")).toBe(String(within));
-  });
-
   it("renders countdown, Spend so far, Today, Day map, then Today's journal last — in DOM order", async () => {
     const dom = toDom(await desktop());
     const countdown = dom.querySelector('[aria-label="Day 5 of 35"]');
@@ -1406,17 +1337,15 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(ids).toEqual(ORDER);
   });
 
-  it("streams Next steps, ideas and What's around behind their own fallbacks", async () => {
+  it("streams Next steps and ideas behind their own fallbacks", async () => {
     const { HomeSectionSkeleton } = await import("./home-section-skeleton");
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", whatsAroundEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP" });
     const steps = React.createElement("div", { "data-testid": "next-steps" });
     const tree = await PhaseTravelling({ tripId: "trip-1", nextSteps: steps });
     const boundaries = findAllByType(tree, React.Suspense).filter((b) => (b.props.fallback as { type?: unknown })?.type === HomeSectionSkeleton);
     const inBoundary = (type: unknown) => boundaries.some((b) => findElementByType(b.props.children, type) !== null);
     expect(boundaries.some((b) => b.props.children === steps)).toBe(true);
     expect(inBoundary(NearbyWishlist)).toBe(true);
-    expect(inBoundary(WhatsAroundSheet)).toBe(true);
-    expect(boundaries.some((b) => findElementByType(b.props.children, NearbyWishlist) && findElementByType(b.props.children, WhatsAroundSheet))).toBe(false);
 
     isFreeFormDayMock.mockReturnValue(true);
     const freeForm = await PhaseTravelling({ tripId: "trip-1" });

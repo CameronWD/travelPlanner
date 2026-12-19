@@ -217,7 +217,7 @@ describe("TomorrowView", () => {
   it("carries nothing about a day that has not happened", async () => {
     const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     const text = root.textContent ?? "";
-    for (const absent of ["Now", "Next", "Journal", "Snacks", "Something unplanned", "What’s around", "What's around"]) {
+    for (const absent of ["Now", "Next", "Journal", "Snacks", "Something unplanned"]) {
       expect(text).not.toMatch(new RegExp(`\\b${absent}\\b`));
     }
     expect(root.querySelector('[data-testid="now-next"], [data-testid="todays-journal"], [data-testid="quick-actions"]')).toBeNull();

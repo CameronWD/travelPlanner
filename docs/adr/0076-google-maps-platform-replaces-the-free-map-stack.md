@@ -31,6 +31,8 @@ Accepted (2026-10-30). Decided in the Google Maps grill
   (names, ratings, hours, addresses, points) for up to two days; same
   invite-only storage deviation as point 2.
 
+> Since 2026-12-19 What's around is removed (ADR 0085's test). Nearby Search is no longer called.
+
 ## Context
 
 Teepee's maps were one runtime dependency (Leaflet) and free services: CARTO

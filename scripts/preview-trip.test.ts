@@ -6,7 +6,7 @@ const when = (iso: string) => new Date(iso);
 function fixture(): SourceSnapshot {
   const trip = {
     id: "trip1", name: "Europe", startDate: "2026-12-20", endDate: null, hardEndDate: null, roughMonth: null,
-    homeCurrency: "AUD", homeTimezone: "Australia/Sydney", whatsAroundEnabled: false,
+    homeCurrency: "AUD", homeTimezone: "Australia/Sydney",
     packingListsOpen: false, roundTrip: true, drivingWindingFactor: 1.3, drivingAvgSpeedKph: 80,
     deletedAt: null, createdAt: when("2026-01-01T00:00:00Z"), updatedAt: when("2026-01-02T00:00:00Z"),
   };

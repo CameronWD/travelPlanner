@@ -55,7 +55,7 @@ export const readDayContext = cache(async (tripId: string, viewerId: string | nu
     db.trip.findUnique({
       where: { id: tripId },
       select: {
-        name: true, startDate: true, endDate: true, homeCurrency: true, homeName: true, homeTimezone: true, whatsAroundEnabled: true, roundTrip: true,
+        name: true, startDate: true, endDate: true, homeCurrency: true, homeName: true, homeTimezone: true, roundTrip: true,
         homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true,
       },
     }),

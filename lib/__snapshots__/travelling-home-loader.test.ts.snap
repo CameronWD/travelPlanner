@@ -436,32 +436,6 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
       "title": "Petite France walk",
     },
   ],
-  "nearbyStarts": [
-    {
-      "from": {
-        "id": "a-corbeau",
-        "kind": "accommodation",
-      },
-      "key": "accommodation:a-corbeau",
-      "label": "Tonight's stay",
-    },
-    {
-      "from": {
-        "id": "s-stras",
-        "kind": "stop",
-      },
-      "key": "stop:s-stras",
-      "label": "Strasbourg",
-    },
-    {
-      "from": {
-        "id": "i-photo",
-        "kind": "item",
-      },
-      "key": "item:i-photo",
-      "label": "Item i-photo",
-    },
-  ],
   "nextTransport": {
     "depAt": "2026-12-11T14:00:00.000Z",
     "depTimeLabel": "15:00",
@@ -575,7 +549,6 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
     "name": "Xmas",
     "roundTrip": true,
     "startDate": "2026-12-04",
-    "whatsAroundEnabled": false,
   },
   "unplannedAdd": {
     "date": "2026-12-11",

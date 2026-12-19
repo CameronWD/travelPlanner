@@ -503,10 +503,6 @@ model Trip {
   // copied from. Plain string, no relation — attribution survives revocation.
   sourceShareLinkId String?
 
-  // What's around (spec 2026-11-06 §D) is opt-in per trip: off by default,
-  // no entry point renders and the search action refuses while off.
-  whatsAroundEnabled Boolean @default(false)
-
   // Packing lists are Open (everyone sees every list) or Private; CONTEXT.md "Packing list".
   packingListsOpen Boolean @default(true)
 
@@ -1689,13 +1685,6 @@ model HolidayFeed {
   status      String
   holidays    Json
   fetchedAt   DateTime @default(now()) @updatedAt
-}
-
-model NearbyCache {
-  key       String   @id
-  status    String
-  results   Json
-  fetchedAt DateTime @default(now()) @updatedAt
 }
 
 /// Spec 2026-11-18 T4: the travel mode a Traveller chose for one hop between
