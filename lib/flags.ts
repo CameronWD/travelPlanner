@@ -95,7 +95,7 @@ export function flagMissingLeg(flag: Pick<Flag, "shortfall" | "readyLeg">): { di
   return { direction: s.direction, label: s.direction === "home" ? "Add the leg home" : `Add the leg to ${pointShortName(s.pointName)}` };
 }
 
-/** Writes every ISO day in a message as the app writes days; the stored message stays ISO for MCP and Reviews. */
+/** Writes every ISO day in a message as the app writes days; the stored message stays ISO for MCP. */
 export function flagDisplayMessage(flag: { message: string }): string {
   return flag.message
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, (iso) => (formatISODate(parseISODate(iso)) === iso ? formatDayLabel(iso) : iso))

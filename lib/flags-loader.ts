@@ -312,15 +312,14 @@ export type FlagRows = {
  *
  * Does NOT call `requireTripAccess` — every caller already has (or is) the
  * access check for its own page/action.
- * `viewerId` null reads as a Share link does (every live Surprise hidden).
  */
-export function loadFlagRows(tripId: string, viewerId: string | null): Promise<FlagRows | null> {
+export function loadFlagRows(tripId: string, viewerId: string): Promise<FlagRows | null> {
   return readFlagRows(tripId, viewerId);
 }
 
 const readFlagRows = cache(loadFlagRowsUncached);
 
-async function loadFlagRowsUncached(tripId: string, viewerId: string | null): Promise<FlagRows | null> {
+async function loadFlagRowsUncached(tripId: string, viewerId: string): Promise<FlagRows | null> {
   const trip = await db.trip.findUnique({ where: { id: tripId }, select: FLAG_TRIP_SELECT });
   if (!trip?.startDate || !trip.endDate) return null;
 

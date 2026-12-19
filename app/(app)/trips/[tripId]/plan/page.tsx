@@ -39,13 +39,7 @@ import { PlanFitStrip, PlanHeaderActions } from "@/components/plan/plan-header-a
 
 export const metadata: Metadata = { title: "Plan" };
 
-/**
- * A Booking import reads the booking in one Server Action on this page,
- * measured at up to ~20 s; Vercel Hobby's default without Fluid compute is
- * 10 s, which would cut it off as "busy" after a paid call. A page-level
- * maxDuration covers every Server Action used on the page (Next 16 docs,
- * route-segment-config/maxDuration). docs/DEPLOY.md "Enabling AI".
- */
+// Route segment config is read statically, so this must stay a literal.
 export const maxDuration = 60;
 
 /** The list's 1fr column beside the rail: 280px at lg, 320px from xl (PLAN.md §1.2). */

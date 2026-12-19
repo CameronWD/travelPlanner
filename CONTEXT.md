@@ -275,7 +275,7 @@ _Avoid_: Queue, upload queue, drafts, pending
 
 **Verdict**:
 One **Traveller**'s take on a **Snack**: a score out of 10 and an optional short comment — or **Skipped**, for a Traveller who was there but did not eat or drink it. A Skipped Verdict carries no score, is left out of the Snack's combined score, and is shown beside the other Travellers' scores wherever they appear, never silently dropped; it can later be changed to a score. Each Traveller gives a Snack at most one Verdict, and a Snack may have none yet. A Traveller sees that another has given a Verdict, but not its score or comment, until they have given their own. On a **Share link** the same rule holds for everyone: a Snack appears there, with each Traveller's score, only once every Traveller has given a Verdict.
-_Avoid_: Review (that is the AI-assisted check of a Trip), rating, Vote (that is interest in a Wishlist idea)
+_Avoid_: Review, rating, Vote (that is interest in a Wishlist idea)
 
 **Try list**:
 A small tickable list inside one **Item** — the things to try, see or buy while you are there ("Drei im Weggla, Feuerzangenbowle, Lebkuchen"). Shared by everyone on the Trip, so a tick shows for both, and ticked off on the day as you go. A thing to do and the copies placed from it share one Try list. Not a **Checklist**: it has no due dates or assignees and lives with its Item, not on the Checklists page.

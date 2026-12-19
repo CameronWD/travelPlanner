@@ -12,8 +12,4 @@ describe("SlotFacts (R3)", () => {
     const { container } = render(<div><SlotFacts item={{ slotTime: null, refundable: null }} /></div>);
     expect(container.firstChild).toBeEmptyDOMElement();
   });
-  it("marks the slot uncertain for a Booking import card", () => {
-    render(<div><SlotFacts item={{ slotTime: "12:00" }} highlight={["slotTime"]} /></div>);
-    expect(screen.getByText("Slot 12:00")).toHaveAttribute("data-highlight");
-  });
 });
