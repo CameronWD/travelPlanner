@@ -141,6 +141,11 @@ column that the current `Trip` table no longer has, so a positional
 (`\copy "Trip" (id, name, …) FROM 'trip.csv' CSV HEADER`). `NearbyCache` was a
 cache and is not restored.
 
+A dump taken before the Review drop has a `User.reviewPermission` column that
+the current `User` table no longer has, so a positional `\copy "User" FROM … CSV
+HEADER` fails; name the surviving columns explicitly. `Review`, `Finding` and
+`AiUsage` no longer exist and are not restored.
+
 ## 5. Blobs
 
 `Attachment` rows and a Trip's cover photo point at R2 object keys, not at
