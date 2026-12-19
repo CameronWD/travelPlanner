@@ -24,7 +24,6 @@ import { formatISODate } from "@/lib/dates";
 import { isOnTrip } from "@/lib/enum-values";
 import type { CostSettlement } from "@/lib/enum-values";
 import { formatMinor, parseAmountToMinor } from "@/lib/money/money";
-import type { ProposalCostFields } from "@/lib/booking-import/types";
 import type { FieldErrors } from "@/lib/action-result";
 import type { CostRow } from "@/lib/money/cost-row";
 import { followCurrencyChange, paidCurrencyOf, storedPaidCurrency } from "@/lib/money/paid-currency";
@@ -110,31 +109,9 @@ export function costToFormState(row: CostRow): CostFormState {
   };
 }
 
-/** Seed from a Booking import Proposal's inline Cost fields. */
-function proposalToFormState(p: ProposalCostFields, defaultCurrency: string): CostFormState {
-  const currency = p.currency ?? defaultCurrency;
-  const stored = storedPaidCurrency(p.paidCurrency, currency);
-  const paidCurrency = stored ?? currency;
-  return {
-    costAmount: p.costMinor !== undefined ? formatMinor(p.costMinor, currency) : "",
-    currency,
-    paidAmount: p.paidMinor != null ? formatMinor(p.paidMinor, paidCurrency) : "",
-    paidAt: p.paidAt ?? "",
-    paid: Boolean(p.paidAt),
-    settlement: p.settlement ?? "BEFORE",
-    paidCurrency,
-    paidCurrencyExplicit: stored != null,
-  };
-}
-
-/** The inline Cost fields' first values: a saved single Cost, else a Proposal's Cost, else empty. */
-export function seedCostFormState(
-  single: CostRow | null,
-  proposed: ProposalCostFields | undefined,
-  defaultCurrency: string,
-): CostFormState {
+/** The inline Cost fields' first values: a saved single Cost, else empty. */
+export function seedCostFormState(single: CostRow | null, defaultCurrency: string): CostFormState {
   if (single) return costToFormState(single);
-  if (proposed?.costMinor !== undefined && proposed.currency) return proposalToFormState(proposed, defaultCurrency);
   return emptyCostFormState(defaultCurrency);
 }
 

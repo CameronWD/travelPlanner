@@ -2,7 +2,7 @@ import { z } from "zod";
 import { checklistKindSchema } from "@/lib/enums";
 import { isoDate } from "@/lib/validations/primitives";
 
-/** The longest text a ChecklistItem's own `text` may hold. Also the limit for a Review's `checklist.add` fix (lib/review/schema.ts): the same field, written through a different door. */
+/** The longest text a ChecklistItem's own `text` may hold. */
 export const CHECKLIST_TEXT_MAX = 200;
 
 /**

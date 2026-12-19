@@ -15,11 +15,6 @@ vi.mock("./add-from-globe-dialog", () => ({
       </div>
     ) : null,
 }));
-vi.mock("./ai-activity-suggestions", () => ({
-  AiActivitySuggestions: ({ stopId, stopName }: { stopId: string; stopName: string }) => (
-    <div data-testid="suggestions" data-stop={stopId}>{stopName}</div>
-  ),
-}));
 
 import { WishlistAddMenu } from "./wishlist-add-menu";
 
@@ -34,7 +29,6 @@ const baseProps = {
   hasGlobe: true,
   globeMarkers: [],
   addedMarkerIds: [],
-  aiConfigured: true,
 };
 
 async function openMenu(user: ReturnType<typeof userEvent.setup>) {
@@ -50,7 +44,7 @@ describe("WishlistAddMenu", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
     await openMenu(user);
     const items = await screen.findAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual(["Type it in", "From your Globe", "Suggest some for a Stop"]);
+    expect(items.map((i) => i.textContent)).toEqual(["Type it in", "From your Globe"]);
   });
 
   it("the Globe choice says how many places are on this route and opens the Globe filtered to them", async () => {
@@ -78,18 +72,7 @@ describe("WishlistAddMenu", () => {
     render(<WishlistAddMenu {...baseProps} hasGlobe={false} />);
     await openMenu(user);
     const items = await screen.findAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual(["Type it in", "Suggest some for a Stop"]);
-  });
-
-  it("no suggestions entry without AI or without a Stop", async () => {
-    const user = userEvent.setup();
-    const { unmount } = render(<WishlistAddMenu {...baseProps} aiConfigured={false} />);
-    await openMenu(user);
-    expect((await screen.findAllByRole("menuitem")).map((i) => i.textContent)).toEqual(["Type it in", "From your Globe"]);
-    unmount();
-    render(<WishlistAddMenu {...baseProps} stops={[]} />);
-    await openMenu(user);
-    expect((await screen.findAllByRole("menuitem")).map((i) => i.textContent)).toEqual(["Type it in", "From your Globe"]);
+    expect(items.map((i) => i.textContent)).toEqual(["Type it in"]);
   });
 
   it("Type it in opens the idea form", async () => {
@@ -107,19 +90,6 @@ describe("WishlistAddMenu", () => {
     await user.click(await screen.findByRole("menuitem", { name: "From your Globe" }));
     expect(screen.getByRole("dialog", { name: "Add from Globe" })).toBeInTheDocument();
   });
-
-  it("Suggest some for a Stop asks which Stop, then shows that Stop's suggestions", async () => {
-    const user = userEvent.setup();
-    render(<WishlistAddMenu {...baseProps} />);
-    await openMenu(user);
-    await user.click(await screen.findByRole("menuitem", { name: "Suggest some for a Stop" }));
-    expect(await screen.findByRole("dialog", { name: "Suggestions for a Stop" })).toBeInTheDocument();
-    expect(screen.queryByTestId("suggestions")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("combobox"));
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Paris", "Lyon"]);
-    await user.click(screen.getByRole("option", { name: "Lyon" }));
-    expect(screen.getByTestId("suggestions")).toHaveAttribute("data-stop", "s2");
-  });
 });
 
 describe("WishlistAddMenu on a phone", () => {
@@ -134,7 +104,6 @@ describe("WishlistAddMenu on a phone", () => {
     expect(Array.from(group.querySelectorAll("button")).map((b) => b.textContent)).toEqual([
       "Type it in",
       "From your Globe",
-      "Suggest some for a Stop",
     ]);
   });
 

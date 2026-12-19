@@ -20,7 +20,7 @@ const ACTING = "(?:^|/)acting-traveller(?:\\.[cm]?[jt]s)?$";
 
 const I = {
   server: { regex: into("server"), message: "lib may not import server (Q8): move the pure read to lib/*-reads.ts and let the action call it." },
-  serverButActions: { regex: "^(?:@/|(?:\\.\\./)+)server(?:/(?!actions/[^/]+$)|$)", message: "lib/mcp/tools and lib/booking-import/confirm.ts adapt server/actions/* and import nothing else under server (Q14)." },
+  serverButActions: { regex: "^(?:@/|(?:\\.\\./)+)server(?:/(?!actions/[^/]+$)|$)", message: "lib/mcp/tools adapt server/actions/* and import nothing else under server (Q14)." },
   components: { regex: into("components"), message: "lib may not import components (Q8): the view type lives in lib and the component imports it." },
   app: { regex: into("app"), message: "lib and components may not import app (Q8)." },
   libDb: { regex: "^(?:@/|(?:\\.\\./)+)lib/db$", message: "components may not import lib/db (Q8): read through a lib/*-reads.ts module." },
@@ -30,9 +30,6 @@ const I = {
   acting: { regex: ACTING, message: "Only lib/guards.ts, lib/activity-record.ts, lib/mcp/run-tool.ts and app/api/mcp/route.ts may import lib/mcp/acting-traveller." },
   runAs: { regex: ACTING, importNames: ["runAsTraveller"], message: "runAsTraveller is reachable only from app/api/mcp/route.ts." },
   zod: { group: ["zod", "zod/*"], message: "lib/enum-values.ts stays zod-free (spec 2026-10-06 §R)." },
-  // The unguarded reads behind loadTripPlanForMcp and getTripProjection: no access check, so only the Review job's input may call them (spec 2026-10-17 R9).
-  planView: { regex: "(?:^|/)trip-plan$", importNames: ["loadTripPlanView"], message: "loadTripPlanView makes no access check: call loadTripPlanForMcp. Only lib/review/input.ts may import it." },
-  projection: { regex: "(?:^|/)trip-projection-reads$", importNames: ["loadTripProjection"], message: "loadTripProjection makes no access check: call getTripProjection. Only lib/review/input.ts may import it." },
 };
 
 const TRIP_LINK = "Build internal Trip links with tripPath() from lib/trip-path.ts (ADR 0064).";
@@ -140,7 +137,6 @@ export const SURPRISE_VISIBILITY_READERS = [
   "lib/mcp/reads/entities.ts",
   "lib/mcp/reads/lists.ts",
   "lib/mcp/tools/reads.ts",
-  "server/actions/ai.ts",
   "app/(app)/trips/[tripId]/files/page.tsx",
   "app/(app)/trips/[tripId]/layout.tsx",
   "app/(app)/trips/[tripId]/activity/page.tsx",
@@ -177,7 +173,6 @@ const ZONE_DEFS = [
   { name: "lib-mcp", files: ["lib/mcp/**"], match: (f) => f.startsWith("lib/mcp/"), imports: MCP_I, syntax: LIB_S },
   // Q14: the adapters over the actions.
   { name: "lib-mcp-tools", files: ["lib/mcp/tools/**"], match: (f) => f.startsWith("lib/mcp/tools/"), imports: ADAPTER_I, syntax: LIB_S },
-  { name: "booking-confirm", files: ["lib/booking-import/confirm.ts"], match: (f) => f === "lib/booking-import/confirm.ts", imports: [...ADAPTER_I, I.enums], syntax: LIB_S },
   { name: "validations", files: ["lib/validations/**", "lib/enums.ts"], match: (f) => f.startsWith("lib/validations/") || f === "lib/enums.ts", imports: MCP_I, syntax: LIB_S },
   { name: "enum-values", files: ["lib/enum-values.ts"], match: (f) => f === "lib/enum-values.ts", imports: [...LIB_I, I.zod], syntax: LIB_S },
   { name: "trip-path", files: ["lib/trip-path.ts", "lib/revalidate.ts"], match: (f) => f === "lib/trip-path.ts" || f === "lib/revalidate.ts", imports: LIB_I, syntax: S.actingDynamic },
@@ -186,19 +181,14 @@ const ZONE_DEFS = [
   { name: "acting-run-tool", files: ["lib/mcp/run-tool.ts"], match: (f) => f === "lib/mcp/run-tool.ts", imports: runAs(MCP_I), syntax: S.tripLinks },
   { name: "acting-module", files: ["lib/mcp/acting-traveller.ts"], match: (f) => f === "lib/mcp/acting-traveller.ts", imports: MCP_I.filter((p) => p !== I.acting), syntax: [...S.tripLinks, ...S.noUseServer] },
   { name: "mcp-route", files: ["app/api/mcp/route.ts"], match: (f) => f === "app/api/mcp/route.ts", imports: [I.enums, I.motion], syntax: [...S.tripLinks, ...S.imageLoader, ...S.design] },
-  // The Review job reads with no session (spec 2026-10-17 R9): the one importer of the unguarded reads.
-  { name: "review-input", files: ["lib/review/input.ts"], match: (f) => f === "lib/review/input.ts", imports: LIB_I, syntax: LIB_S },
 ];
 
 /**
  * Every zone also bans `export * from` the module, and every zone but the module and the route bans the name runAsTraveller.
- * Every zone but review-input bans the unguarded plan and projection reads.
  */
 const RUN_AS_OWNERS = new Set(["acting-module", "mcp-route"]);
-const UNGUARDED_READERS = new Set(["review-input"]);
 const ZONES = ZONE_DEFS.map((z) => ({
   ...z,
-  imports: [...z.imports, ...(UNGUARDED_READERS.has(z.name) ? [] : [I.planView, I.projection])],
   syntax: [...z.syntax, ...S.exportAllActing, ...(RUN_AS_OWNERS.has(z.name) ? [] : S.runAsName)],
 }));
 

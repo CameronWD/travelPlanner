@@ -1,4 +1,3 @@
-import { highlightAttrs } from "./card-highlight";
 import { refundLabel, slotLabel } from "@/lib/slot-time";
 
 /**
@@ -9,22 +8,20 @@ import { refundLabel, slotLabel } from "@/lib/slot-time";
  */
 export function SlotFacts({
   item,
-  highlight,
 }: {
   item: { slotTime?: string | null; arriveByMinutes?: number | null; refundable?: boolean | null };
-  highlight?: readonly string[];
 }) {
   const slot = slotLabel(item);
   const refund = refundLabel(item.refundable);
   return (
     <>
       {slot && (
-        <span data-slot-time {...highlightAttrs(highlight, ["slotTime", "arriveBy"], "tabular-nums")}>
+        <span data-slot-time className="tabular-nums">
           {slot}
         </span>
       )}
       {refund && (
-        <span data-refund {...highlightAttrs(highlight, "refundable", "shrink-0 whitespace-nowrap font-bold text-foreground")}>
+        <span data-refund className="shrink-0 whitespace-nowrap font-bold text-foreground">
           {refund}
         </span>
       )}

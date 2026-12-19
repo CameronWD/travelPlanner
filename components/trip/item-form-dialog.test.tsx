@@ -1448,52 +1448,52 @@ describe("AddItemButton — defaultStopId forwarding (Day view)", () => {
   });
 });
 
-describe("ItemFormDialog: Proposal mode (Booking import)", () => {
+describe("ItemFormDialog: ordinary add and edit send exactly what was typed", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("confirms the seeded thing to do through the override", async () => {
+  it("an ordinary add sends the exact create input", async () => {
     const user = userEvent.setup();
-    const onSubmitOverride = vi.fn().mockResolvedValue({ success: true });
-    const onDraftChange = vi.fn();
+    render(<ItemFormDialog {...baseProps} defaultUnscheduled={false} tripStartDate="2026-07-10" homeCurrency="AUD" />);
+    await user.type(screen.getByPlaceholderText(/visit the night market/i), "Louvre");
+    fireEvent.change(screen.getByLabelText(/start time/i), { target: { value: "10:00" } });
+    await user.type(screen.getByLabelText(/^address$/i), "Rue de Rivoli");
+    await user.type(screen.getByLabelText(/booking reference/i), "LVR-7");
+    await user.type(screen.getByLabelText(/^link$/i), "https://louvre.fr");
+    await user.click(screen.getByRole("radio", { name: "To book" }));
+    await user.type(screen.getByLabelText(/^cost amount$/i), "22.00");
+    await user.type(screen.getByLabelText(/^notes$/i), "Mona Lisa first");
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+    expect(vi.mocked(createItem).mock.calls).toStrictEqual([["trip-1", {
+      title: "Louvre", category: "SIGHTSEEING", stopId: undefined, date: "2026-07-10", startTime: "10:00", endTime: undefined,
+      slotTime: undefined, arriveByMinutes: undefined, refundable: undefined, address: "Rue de Rivoli", endAddress: undefined,
+      link: "https://louvre.fr", booking: "LVR-7", bookingState: "TO_BOOK", notes: "Mona Lisa first", hiddenFromShares: false,
+      costMinor: 2200, currency: "AUD", paidMinor: undefined, paidAt: undefined, settlement: "BEFORE",
+    }]]);
+    expect(updateItem).not.toHaveBeenCalled();
+  });
+
+  it("an ordinary edit sends the exact patch", async () => {
+    const user = userEvent.setup();
+    const cost: CostRow = { id: "cost-1", costMinor: 9900, paidMinor: null, currency: "AUD", rateToHome: 1, paidAt: null, dueDate: null, settlement: "BEFORE", ownerType: "ITEM", ownerId: "item-99", label: null, category: null };
     render(
       <ItemFormDialog
-        tripId="t" stops={[{ id: "s-lis", name: "Lisbon", arriveDate: "2026-12-02" }]} open onOpenChange={vi.fn()}
-        initialValues={{ title: "Pena Palace entry", category: "OTHER", stopId: "s-lis", date: "2026-12-04", startTime: "09:30", booking: "PENA-1" }}
-        onDraftChange={onDraftChange}
-        onSubmitOverride={onSubmitOverride}
-        preview={<div>preview card</div>}
+        {...baseProps}
+        item={{ ...existingItem, date: "2026-07-11", startTime: "09:00", booking: "MUS-1", bookingState: "BOOKED", bookingStateSet: true, notes: "Old note" }}
+        costs={[cost]}
+        homeCurrency="AUD"
       />,
     );
-    expect(screen.getByTestId("proposal-preview")).toHaveTextContent("preview card");
-    expect(onDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Pena Palace entry", date: "2026-12-04" }));
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(onSubmitOverride).toHaveBeenCalledWith(expect.objectContaining({ title: "Pena Palace entry", category: "OTHER", stopId: "s-lis", date: "2026-12-04", startTime: "09:30", booking: "PENA-1" }));
+    const notes = screen.getByLabelText(/^notes$/i);
+    await user.clear(notes);
+    await user.type(notes, "Audio guide");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(vi.mocked(updateItem).mock.calls).toStrictEqual([["item-99", {
+      title: "Museum visit", category: "SIGHTSEEING", stopId: null, date: "2026-07-11", startTime: "09:00", endTime: null,
+      slotTime: null, arriveByMinutes: null, refundable: null, address: null, endAddress: null,
+      link: null, booking: "MUS-1", bookingState: "BOOKED", bookBy: null, notes: "Audio guide", hiddenFromShares: false,
+      costMinor: 9900, currency: "AUD", paidMinor: undefined, paidAt: null, settlement: "BEFORE",
+    }]]);
     expect(createItem).not.toHaveBeenCalled();
-  });
-
-  // Fix round 1 (controller ruling): buildInput() never carries openingHours
-  // (a Proposal has nowhere to store them), so showing the editor here would
-  // silently drop whatever the Traveller typed into it. Hide it instead.
-  it("has no Opening hours editor — buildInput() never carries it, so anything typed there would be silently dropped", () => {
-    render(
-      <ItemFormDialog
-        tripId="t" stops={[{ id: "s-lis", name: "Lisbon", arriveDate: "2026-12-02" }]} open onOpenChange={vi.fn()}
-        initialValues={{ title: "Pena Palace entry", category: "OTHER" }}
-        onSubmitOverride={vi.fn().mockResolvedValue({ success: true })}
-      />,
-    );
-    expect(screen.queryByText("Opening hours")).not.toBeInTheDocument();
-  });
-
-  it("has no Try list editor: buildInput() never carries one", () => {
-    render(
-      <ItemFormDialog
-        tripId="t" stops={[{ id: "s-lis", name: "Lisbon", arriveDate: "2026-12-02" }]} open onOpenChange={vi.fn()}
-        initialValues={{ title: "Pena Palace entry", category: "OTHER" }}
-        onSubmitOverride={vi.fn().mockResolvedValue({ success: true })}
-      />,
-    );
-    expect(screen.queryByText("Try list")).not.toBeInTheDocument();
   });
 });
 
@@ -1558,20 +1558,6 @@ describe("ItemFormDialog: Booking state (spec 2026-10-17 R2)", () => {
     expect(updateItem).toHaveBeenCalledWith(existingItem.id, expect.objectContaining({ bookingState: "BOOKED", bookBy: null }));
   });
 
-  it("a Proposal opens Booked and confirms Booked", async () => {
-    const user = userEvent.setup();
-    const onSubmitOverride = vi.fn().mockResolvedValue({ success: true });
-    render(
-      <ItemFormDialog
-        {...baseProps}
-        initialValues={{ title: "Museum ticket", category: "SIGHTSEEING", bookingState: "BOOKED" }}
-        onSubmitOverride={onSubmitOverride}
-      />,
-    );
-    expect(screen.getByRole("radio", { name: "Booked" })).toHaveAttribute("data-state", "on");
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(onSubmitOverride).toHaveBeenCalledWith(expect.objectContaining({ bookingState: "BOOKED" }));
-  });
 });
 
 describe("Ticket (Slot time, R3)", () => {

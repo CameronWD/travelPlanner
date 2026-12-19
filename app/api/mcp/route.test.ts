@@ -1,12 +1,10 @@
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { verifyMcpAccessToken, findUnique, reportError, reviewPermissionOf, builtFor } = vi.hoisted(() => ({
+const { verifyMcpAccessToken, findUnique, reportError } = vi.hoisted(() => ({
   verifyMcpAccessToken: vi.fn(),
   findUnique: vi.fn(),
   reportError: vi.fn(),
-  reviewPermissionOf: vi.fn(async () => "OFF"),
-  builtFor: [] as unknown[],
 }));
 
 // The real lib/mcp/oauth.ts runs (bearer parsing, the RFC 9728 challenge);
@@ -18,13 +16,11 @@ vi.mock("@/lib/auth/auth", () => ({
 }));
 vi.mock("@/lib/db", () => ({ db: { user: { findUnique } } }));
 vi.mock("@/lib/error-sink", () => ({ reportError }));
-vi.mock("@/lib/review-permission-reads", () => ({ reviewPermissionOf }));
 vi.mock("@/lib/mcp/server", async () => {
   const { McpServer } = await import("@modelcontextprotocol/sdk/server/mcp.js");
   const { getActingTraveller } = await import("@/lib/mcp/acting-traveller");
   return {
-    buildMcpServer: (caller: unknown) => {
-      builtFor.push(caller);
+    buildMcpServer: () => {
       const server = new McpServer({ name: "teepee", version: "1.0.0" });
       server.registerTool("whoami", { description: "who", inputSchema: {} }, async () => {
         // Yield first, so a transport that answered before the handler
@@ -47,8 +43,6 @@ import * as route from "./route";
 
 afterEach(() => {
   vi.clearAllMocks();
-  reviewPermissionOf.mockImplementation(async () => "OFF");
-  builtFor.length = 0;
 });
 
 function activeFor(token: string) {
@@ -127,43 +121,14 @@ describe("POST /api/mcp", () => {
     expect(json.result.content[0].text).toBe("user-1");
   });
 
-  it.each(["OFF", "LIMITED", "UNLIMITED"])("builds the server for the caller's own Review permission (%s, R12)", async (reviewPermission) => {
+  it("the acting Traveller is exactly the token's Traveller, with nothing else riding along", async () => {
     findUnique.mockResolvedValue(userRow("user-1"));
-    reviewPermissionOf.mockImplementation(async () => reviewPermission);
-    const res = await route.POST(rpc(initialize));
-    expect(res.status).toBe(200);
-    expect(reviewPermissionOf).toHaveBeenCalledWith("user-1");
-    expect(builtFor).toEqual([{ reviewPermission }]);
-  });
-
-  it("reads the permission fresh on every request, so an Admin's change applies on Claude's next call", async () => {
-    findUnique.mockResolvedValue(userRow("user-1"));
-    reviewPermissionOf.mockImplementationOnce(async () => "OFF").mockImplementationOnce(async () => "LIMITED");
-    await route.POST(rpc(initialize));
-    await route.POST(rpc(initialize));
-    expect(builtFor).toEqual([{ reviewPermission: "OFF" }, { reviewPermission: "LIMITED" }]);
-  });
-
-  it("the acting Traveller carries no permission field: it reaches the tools only through the tool list", async () => {
-    findUnique.mockResolvedValue(userRow("user-1"));
-    reviewPermissionOf.mockImplementation(async () => "UNLIMITED");
     const res = await route.POST(rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "whoami_full", arguments: {} } }));
     const json = await res.json();
     expect(JSON.parse(json.result.content[0].text)).toEqual({ id: "user-1", name: "Ana", email: "user-1@example.com", image: null });
   });
 
-  it("a throwing permission read is a generic 500, reported, and builds no server", async () => {
-    findUnique.mockResolvedValue(userRow("user-1"));
-    reviewPermissionOf.mockImplementation(async () => {
-      throw new Error("db down");
-    });
-    const res = await route.POST(rpc(initialize));
-    expect(res.status).toBe(500);
-    expect(reportError).toHaveBeenCalledTimes(1);
-    expect(builtFor).toEqual([]);
-  });
-
-  it("allows a Review started from Claude to finish in the background (after() runs within maxDuration)", () => {
+  it("keeps its 300 s duration cap", () => {
     expect(route.maxDuration).toBe(300);
   });
 

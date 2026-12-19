@@ -125,11 +125,6 @@ describe("NextStepsList", () => {
     expect(screen.queryByRole("button", { name: "See all" })).toBeNull();
   });
 
-  it("keeps the review line under the card when only Flags behind See all are there", () => {
-    render(<NextStepsList tripId="t-more-review" steps={steps([], [row("m")])} reviewLine={<p>Review line</p>} />);
-    expect(screen.getByTestId("next-steps")).toHaveTextContent("Review line");
-  });
-
   it("has no See all when every step is already a row", () => {
     render(<NextStepsList tripId="t-noall" steps={steps([row("a"), row("b")])} />);
     expect(screen.queryByRole("button", { name: "See all" })).toBeNull();
@@ -243,20 +238,6 @@ describe("NextStepsList", () => {
   it("renders nothing when there is nothing to do", () => {
     const { container } = render(<NextStepsList tripId="t-empty" steps={steps([])} />);
     expect(container).toBeEmptyDOMElement();
-  });
-
-  it("renders the Review line under the rows, outside the count", () => {
-    render(<NextStepsList tripId="t-review" steps={steps([row("a")])} reviewLine={<a href="/r">2 open from the 18 Oct review</a>} />);
-    const review = screen.getByRole("link", { name: "2 open from the 18 Oct review" });
-    expect(screen.getByRole("list").compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("list").contains(review)).toBe(false);
-    expect(heading()).toHaveAccessibleName(named(1));
-  });
-
-  it("with nothing to do but a Review line, renders the line bare, with no heading", () => {
-    const { container } = render(<NextStepsList tripId="t-review-only" steps={steps([])} reviewLine={<a href="/r">Review running</a>} />);
-    expect(container.firstElementChild).toBe(screen.getByRole("link", { name: "Review running" }));
-    expect(screen.queryByRole("heading")).toBeNull();
   });
 
   it("folds a Reminder's notes under its row, outside the link", async () => {

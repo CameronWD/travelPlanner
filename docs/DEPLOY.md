@@ -546,7 +546,6 @@ Steps 1 and 2 are safe to do any time before the switch; step 4 is the switch.
 
 `prisma/migrations/20261014130000_ai_usage` adds the new `AiUsage` table only. The
 deployed build never reads or writes it, so there is no §4b window: one deploy.
-Nothing AI happens until `ANTHROPIC_API_KEY` is set ("Enabling AI" below).
 
 ## 4j. Google Maps Platform (ADR 0076)
 
@@ -993,6 +992,39 @@ Rolling back: reverting this branch's code is safe for the database, since nothi
 migrated. Rolling code back after the drop migration has run is not possible without
 restoring the column and table, so roll forward.
 
+## 4q-3. 2026-12-19 Second cuts: suggested activities, Reviews, Booking import, no model calls (`chore/cut-ai`) — deploy order
+
+This branch carries no migration.
+
+`prisma/schema.prisma` on this branch no longer declares the `Review` and `Finding` tables,
+the `AiUsage` table or the column `User.reviewPermission`, while the database still has all of
+them, with every row. That mismatch is intended: the code deploy leaves them in the database on
+purpose. The new build neither reads nor writes them, so either order between `main`, beta and a
+preview is safe. Deleting a Trip still removes its old Review and Finding rows through the
+database's own foreign keys.
+
+The drop is a separate branch, `chore/cut-ai-drop-columns`. It must not merge without the
+owner's say-so, and not until both of these hold:
+
+1. `main` has been live on this branch's code for a few quiet days.
+2. Beta and every live preview also run the new code. They share the production database
+   (§4d) and do not migrate, and the old code selects `reviewPermission`, so it would fail
+   with P2022 once the column is gone.
+
+`chore/cut-leaves-drop-columns` (§4q-2) follows the same rule. The two drops are independent.
+
+Before this branch is merged, re-date the Release note "Reviews, Booking import and suggested
+activities are gone. To have Claude check a plan or read a booking, use the Claude
+connection." in `lib/release-notes.ts`, as §4q describes: set its `publishedAt` to the time of
+the merge, already in the past when the test suite runs and later than every other note's.
+
+After the deploy is live, `ANTHROPIC_API_KEY`, `AI_MODEL`, `REVIEW_MODEL_STANDARD` and
+`REVIEW_MODEL_DEEP` can be removed from the Vercel project. Nothing in the code reads them.
+
+Rolling back: reverting this branch's code is safe for the database, since nothing was
+migrated. Rolling code back after the drop migration has run is not possible without
+restoring the tables and the column, so roll forward.
+
 ## 4r. 2026-12-15 Share visits (`feat/share-visits`) — deploy order
 
 This branch carries three migrations:
@@ -1223,100 +1255,3 @@ budget). Run ONCE against prod after deploying the reliability round:
 
 Never-paid orphans are deleted; ever-paid orphans become "Other costs"
 labelled "<label> (deleted)". Requires DATABASE_URL pointing at prod.
-
-## Enabling AI (optional, paid): Booking import, suggestions, packing list
-
-1. Before the deploy, check the reader against a real booking on your machine:
-   `npx tsx --env-file=.env.local --conditions=react-server scripts/booking-import-smoke.ts ~/Downloads/booking.pdf`
-   (prints the Proposals it found and the cost; never the document).
-2. Only add the key to Production after `feat/ai-booking-importer` is merged: on an
-   older `main`, a redeploy with the key set would switch on the old paste parser
-   this branch replaced.
-3. In Vercel → Project → Settings → Environment Variables (Production, `main`) add
-   `ANTHROPIC_API_KEY`. Optionally set `AI_MODEL` (default `claude-haiku-5-5`;
-   `claude-sonnet-5-5` or `claude-opus-5-5` if reading quality disappoints; prices
-   are in `lib/ai-pricing.ts`, and a model with no price there still works but
-   logs an ErrorReport and records no cost).
-4. Set a monthly spend limit on the Anthropic workspace (Console → Limits). A
-   Booking import costs about US$0.001 on Haiku 5.5 (measured 2026-10-14: ~4.3K
-   input / 1.7K output tokens for a two-flight-plus-stay email).
-5. Redeploy `main`. Env vars only reach a new deployment.
-6. This switches on everything behind the key at once: **Import a booking** on the
-   Plan header, and the dormant activity suggestions (Wishlist) and packing-list
-   draft (Checklists). See TC-01.
-7. Right after the deploy, do one real PDF import yourself: open a Trip's Plan →
-   Import a booking → drop a PDF ticket. Check the Proposals, confirm one, and
-   check the PDF is attached to it. Then check `/admin` shows no new ErrorReport
-   and that an `AiUsage` row was written with an `estimatedCostMicroUsd`.
-8. Check the Plan page's functions allow 60 s: the Plan page exports
-   `maxDuration = 60` because a Booking import has been measured at up to ~20 s,
-   and Hobby's default limit without Fluid compute is 10 s (a cut-off import shows
-   "busy, Try again" after a paid call and writes no `AiUsage` row). In Vercel →
-   Project → Settings → Functions, keep **Fluid compute** on and check the Max
-   Duration is not capped below 60 s; then make sure the step-7 real import
-   completes rather than ending in "busy".
-
-## Enabling Reviews (optional, paid)
-
-Reviews (spec 2026-10-17 R8–R12) run on the same `ANTHROPIC_API_KEY` as the
-rest of the AI features. Nobody sees a Review option until an Admin sets
-their Review permission to Limited or Unlimited on `/admin`; the migration
-sets Cam and Xanni to Unlimited.
-
-**Hard gate: do not deploy Branch 3 (`feat/trip-review`) until the smoke run
-below prints `PASS` for BOTH Standard and Deep.** A Review sends a strict
-client tool (`submit_review`, `strict: true`) in the same request as web
-search, whose results carry citations. That pairing has not been verified
-against the live API. The unit tests mock the SDK, so the smoke run is the
-only proof that the request shape is accepted.
-
-If the API refuses the pairing with a 400 whose message mentions citations
-or strict mode, `callReviewModel` re-sends that request once with `strict`
-removed from `submit_review` (`STRICT_REFUSAL` in `lib/review/call.ts`). The
-reply is still checked Finding by Finding by `parseReviewOutput`, so a bad
-Finding is dropped and a bad reply ends "unreadable". A citations conflict
-therefore heals itself, at the cost of one refused (unbilled) request per
-run. The gate stays: the smoke run is still the only proof that one of the
-two paths is accepted.
-
-1. Before the deploy, run both kinds on your machine, with the same
-   `REVIEW_MODEL_STANDARD` / `REVIEW_MODEL_DEEP` values Production will use
-   (or none, for the defaults):
-   `ANTHROPIC_API_KEY=… npx tsx --conditions=react-server scripts/review-smoke.ts standard`
-   and the same with `deep`. Each prints the model, time, searches, cost,
-   which request path ran, and the Findings it would store, then `PASS` or
-   `FAIL` (it exits 1 on a `FAIL`). For a real Trip, save a `get_trip_plan`
-   result from your Claude connection to a file and pass it as the second
-   argument. Check that a run finishes well inside 270 s: the job stops
-   itself there ("This Review took too long and stopped.").
-   - **`Request path: strict submit_review`** with `PASS`: the strict tool and
-     citations work together. Nothing else to do.
-   - **`Request path: FALLBACK`** with `PASS`: the API refused strict beside
-     citations, and the non-strict retry worked. Deployable: every Review
-     takes the same path. Worth noting, since the schema is then enforced
-     only by our own zod check, not by the API.
-   - **`Outcome: api_error (HTTP 400: …citations…)`** after `FALLBACK`: the
-     retry without strict was refused too. Do not deploy; it needs a code
-     change on the branch (likely a different structured-output approach).
-   - Any other 400 names the parameter the API rejected. Also a no-deploy.
-   - `busy` (429/5xx): try again in a few minutes. `timeout`: the run took
-     over 270 s; try again, and if it repeats, the model is too slow for the
-     platform limit. `unreadable`: Claude ended without a usable
-     `submit_review` call; run it again, and do not deploy if it repeats.
-2. Optional settings, Production: `REVIEW_MODEL_STANDARD` (default
-   `claude-sonnet-5`, $2/$10 per MTok) and `REVIEW_MODEL_DEEP` (default
-   `claude-opus-5`, $5/$25 per MTok). Web searches cost $10 per 1,000 on top
-   (up to about 15 a request). A model with no price in `lib/ai-pricing.ts`
-   still works but records no cost and logs an ErrorReport. Changing either
-   model after the gate means running the smoke run again for that kind.
-3. In Vercel → Project → Settings → Functions, keep **Fluid compute** on and
-   the Max Duration at 300 s. The Reviews page and `/api/mcp` both export
-   `maxDuration = 300`, because the Review runs after the response
-   (`after()`), only for as long as that allows. A run cut off by the
-   platform stays "Reviewing…" until it is 6 minutes old
-   (`REVIEW_STALE_AFTER_MS`), then counts as failed and no longer blocks the
-   Trip.
-4. After the deploy, start one Standard Review on a real Trip. Check that the
-   tab shows "Reviewing… (started by …)" and then the Findings, that `/admin`
-   shows no new ErrorReport, and that an `AiUsage` row with an
-   `estimatedCostMicroUsd` is linked from the Review (`Review.aiUsageId`).

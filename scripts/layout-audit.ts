@@ -92,8 +92,8 @@
  *                             Unset: each set
  *                             uses its own profiles. An unknown id is an
  *                             error. Every browser context blocks the paid
- *                             hosts (Google Maps and fonts, Nominatim,
- *                             Anthropic), whatever this is set to.
+ *                             hosts (Google Maps and fonts, Nominatim),
+ *                             whatever this is set to.
  *   LAYOUT_AUDIT_DEEP_TRIP    The deep trip's name as /trips shows it.
  *                             Default "EU Christmas 2026" (the demo seed),
  *                             whose Phase is then verified; any other

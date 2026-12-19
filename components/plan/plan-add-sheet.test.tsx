@@ -6,11 +6,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PlanBody, useRegisterPlanActions, type PlanActions } from "./plan-body";
 import { PlanAddSheet } from "./plan-add-sheet";
 
-vi.mock("@/components/booking-import/booking-import-sheet", () => ({
-  BookingImportSheet: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="import-sheet" /> : null,
-}));
-
 function Registrar({ actions }: { actions: Partial<PlanActions> }) {
   useRegisterPlanActions(actions);
   return null;
@@ -31,36 +26,22 @@ const group = () => screen.queryByRole("group", { name: "What to add" });
 const rows = () => Array.from(group()!.querySelectorAll("button")).map((b) => b.textContent);
 
 describe("PlanAddSheet", () => {
-  it("shows only Add a stop when AI is not configured", async () => {
-    setup(<PlanAddSheet tripId="t1" aiConfigured={false} />);
+  it("offers Add a stop", async () => {
+    setup(<PlanAddSheet />);
     await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
     expect(rows()).toEqual(["Add a stop"]);
   });
 
-  it("Import follows aiConfigured", async () => {
-    setup(<PlanAddSheet tripId="t1" aiConfigured />);
-    await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
-    expect(rows()).toEqual(["Add a stop", "Import a booking"]);
-  });
-
   it("picking Add a stop closes the sheet and calls addStop", async () => {
-    const actions = setup(<PlanAddSheet tripId="t1" aiConfigured />);
+    const actions = setup(<PlanAddSheet />);
     await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
     await userEvent.click(group()!.querySelector("button")!);
     expect(actions.addStop).toHaveBeenCalledTimes(1);
     expect(group()).toBeNull();
   });
 
-  it("picking Import opens the import sheet and closes this one", async () => {
-    setup(<PlanAddSheet tripId="t1" aiConfigured />);
-    await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
-    await userEvent.click(screen.getByRole("button", { name: "Import a booking" }));
-    expect(screen.getByTestId("import-sheet")).toBeInTheDocument();
-    expect(group()).toBeNull();
-  });
-
   it("the round + is named for the sheet it opens", () => {
-    setup(<PlanAddSheet tripId="t1" aiConfigured />);
+    setup(<PlanAddSheet />);
     expect(screen.getByRole("button", { name: "Add to the plan" })).toBeInTheDocument();
   });
 
@@ -79,7 +60,7 @@ describe("PlanAddSheet", () => {
     render(
       <PlanBody initialOpen={[]} today="2030-01-01">
         <StopForm />
-        <PlanAddSheet tripId="t1" aiConfigured={false} />
+        <PlanAddSheet />
       </PlanBody>,
     );
     const user = userEvent.setup();

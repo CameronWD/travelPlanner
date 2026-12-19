@@ -27,13 +27,11 @@ import { COST_ERROR_KEYS, InlineCostFields, costSummary } from "@/components/mon
 import { FormSection, hasErrorIn } from "@/components/ui/form-section";
 import { useCostFields } from "@/components/money/cost-fields/use-cost-fields";
 import { seedCostFormState } from "@/lib/money/cost-form-state";
-import { fail, type ActionResult } from "@/lib/action-result";
+import { fail } from "@/lib/action-result";
 import { toPatch } from "@/lib/patch";
-import { BookingStateField, seedFromProposal, useBookingStateField } from "./booking-state-field";
+import { BookingStateField, useBookingStateField } from "./booking-state-field";
 import { NothingToAttachSwitch } from "./nothing-to-attach-switch";
 import { hasBookingConfirmation } from "@/lib/booking-confirmation";
-import type { ProposedAccommodationInput } from "@/lib/booking-import/types";
-import { useDraftReporter } from "@/components/ui/use-draft-reporter";
 import { AttachmentList, type AttachmentView } from "@/components/trip/attachment-list";
 
 // ---------------------------------------------------------------------------
@@ -63,14 +61,6 @@ export interface AccommodationFormDialogProps {
   costs?: CostRow[];
   /** Existing attachments for this accommodation (edit mode only). */
   attachments?: AttachmentView[];
-  /** Booking import (Proposal mode): seeds a NEW record's fields. Ignored when editing a saved one. */
-  initialValues?: Partial<ProposedAccommodationInput>;
-  /** Proposal mode: told the would-be input on every change (live preview). */
-  onDraftChange?: (input: ProposedAccommodationInput) => void;
-  /** Proposal mode: replaces the create call; the save button reads "Confirm". */
-  onSubmitOverride?: (input: ProposedAccommodationInput) => Promise<ActionResult>;
-  /** Proposal mode: a live preview card shown at the top of the form. */
-  preview?: React.ReactNode;
 }
 
 // ---------------------------------------------------------------------------
@@ -88,10 +78,6 @@ export function AccommodationFormDialog({
   homeCurrency,
   costs,
   attachments,
-  initialValues,
-  onDraftChange,
-  onSubmitOverride,
-  preview,
 }: AccommodationFormDialogProps) {
   return (
     <FormDialog
@@ -111,10 +97,6 @@ export function AccommodationFormDialog({
         homeCurrency={homeCurrency}
         costs={costs}
         attachments={attachments}
-        initialValues={initialValues}
-        onDraftChange={onDraftChange}
-        onSubmitOverride={onSubmitOverride}
-        preview={preview}
       />
     </FormDialog>
   );
@@ -134,10 +116,6 @@ interface AccommodationFormProps {
   homeCurrency?: string;
   costs?: CostRow[];
   attachments?: AttachmentView[];
-  initialValues?: Partial<ProposedAccommodationInput>;
-  onDraftChange?: (input: ProposedAccommodationInput) => void;
-  onSubmitOverride?: (input: ProposedAccommodationInput) => Promise<ActionResult>;
-  preview?: React.ReactNode;
 }
 
 /** An edit's empty fields are clears (ADR 0075). The Cost's paid date: an un-ticked Paid. */
@@ -154,14 +132,8 @@ function AccommodationForm({
   homeCurrency,
   costs,
   attachments,
-  initialValues,
-  onDraftChange,
-  onSubmitOverride,
-  preview,
 }: AccommodationFormProps) {
   const isEdit = Boolean(accommodation);
-  // Booking import (Proposal mode) seeds a new stay only; a saved one always wins.
-  const proposed = accommodation ? undefined : initialValues;
 
   // Determine the single existing cost (if any) for prefill.
   // When >1 costs exist the CostEditor is authoritative — hide the inline fields.
@@ -170,28 +142,28 @@ function AccommodationForm({
 
   const defaultCurrency = homeCurrency ?? "AUD";
 
-  const [name, setName] = React.useState(accommodation?.name ?? proposed?.name ?? "");
-  const [address, setAddress] = React.useState(accommodation?.address ?? proposed?.address ?? "");
+  const [name, setName] = React.useState(accommodation?.name ?? "");
+  const [address, setAddress] = React.useState(accommodation?.address ?? "");
   // A place picked in THIS dialog session; an unchanged save never resends the row's own place.
   const [pick, setPick] = React.useState<{ placeId: string; lat: number; lng: number } | null>(null);
   const [checkIn, setCheckIn] = React.useState(
-    accommodation?.checkIn ?? proposed?.checkIn ?? stopDateRange.arriveDate,
+    accommodation?.checkIn ?? stopDateRange.arriveDate,
   );
   const [checkOut, setCheckOut] = React.useState(
-    accommodation?.checkOut ?? proposed?.checkOut ?? stopDateRange.departDate,
+    accommodation?.checkOut ?? stopDateRange.departDate,
   );
-  const [checkInTime, setCheckInTime] = React.useState(accommodation?.checkInTime ?? proposed?.checkInTime ?? "");
-  const [checkOutTime, setCheckOutTime] = React.useState(accommodation?.checkOutTime ?? proposed?.checkOutTime ?? "");
+  const [checkInTime, setCheckInTime] = React.useState(accommodation?.checkInTime ?? "");
+  const [checkOutTime, setCheckOutTime] = React.useState(accommodation?.checkOutTime ?? "");
   const [confirmation, setConfirmation] = React.useState(
-    accommodation?.confirmation ?? proposed?.confirmation ?? "",
+    accommodation?.confirmation ?? "",
   );
-  const bookingField = useBookingStateField("ACCOMMODATION", accommodation ?? seedFromProposal(proposed), confirmation);
+  const bookingField = useBookingStateField("ACCOMMODATION", accommodation, confirmation);
   const [nothingToAttach, setNothingToAttach] = React.useState(accommodation?.nothingToAttach ?? false);
-  const [notes, setNotes] = React.useState(accommodation?.notes ?? proposed?.notes ?? "");
+  const [notes, setNotes] = React.useState(accommodation?.notes ?? "");
 
-  // Inline cost fields: a saved single Cost, else a Proposal's Cost (Booking
-  // import), else empty — the rules are lib/money/cost-form-state.ts's (card 2.I).
-  const [costSeed] = React.useState(() => seedCostFormState(singleCost, proposed, defaultCurrency));
+  // Inline cost fields: a saved single Cost, else empty — the rules are
+  // lib/money/cost-form-state.ts's (card 2.I).
+  const [costSeed] = React.useState(() => seedCostFormState(singleCost, defaultCurrency));
   const cost = useCostFields(costSeed);
 
   useFormDirty({ name, address, checkIn, checkOut, checkInTime, checkOutTime, confirmation, bookingState: bookingField.dirtyValues, notes, cost: cost.dirtyValues });
@@ -232,14 +204,11 @@ function AccommodationForm({
     return input;
   }
 
-  useDraftReporter(onDraftChange, buildInput);
-
   const { errors, isPending, onSubmit } = useEntityForm({
     submit: async () => {
       const c = cost.payload();
       if (c.kind === "invalid") return fail(c.errors);
       const input = buildInput();
-      if (onSubmitOverride) return onSubmitOverride(input);
       return isEdit && accommodation
         ? updateAccommodation(accommodation.id, toPatch(input, ACCOMMODATION_CLEARABLE))
         : createAccommodation(input);
@@ -250,7 +219,6 @@ function AccommodationForm({
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4 sm:grid sm:grid-cols-2 sm:gap-x-4">
-      {preview && <div data-testid="proposal-preview" className="sm:col-span-2">{preview}</div>}
       {/* Name */}
       <Field label="Accommodation name" required error={errors.name?.[0]}>
         <Input
@@ -274,7 +242,7 @@ function AccommodationForm({
             }}
             onPick={(p: PickedPlace) => {
               setAddress(p.address ?? p.name);
-              if (!onSubmitOverride) setPick({ placeId: p.placeId, lat: p.lat, lng: p.lng });
+              setPick({ placeId: p.placeId, lat: p.lat, lng: p.lng });
             }}
             placeholder="e.g. 123 Main Street"
             aria-label="Address"
@@ -411,7 +379,7 @@ function AccommodationForm({
           </Button>
         </DialogClose>
         <Button type="submit" variant="primary" loading={isPending}>
-          {onSubmitOverride ? "Confirm" : isEdit ? "Save changes" : "Add Accommodation"}
+          {isEdit ? "Save changes" : "Add Accommodation"}
         </Button>
       </DialogFooter>
     </form>

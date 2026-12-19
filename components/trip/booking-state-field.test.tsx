@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { BookingSubject } from "@/lib/booking-state";
-import { BookingStateField, seedFromProposal, useBookingStateField, type BookingStateSeed } from "./booking-state-field";
+import { BookingStateField, useBookingStateField, type BookingStateSeed } from "./booking-state-field";
 
 function Harness({ kind, seed, onPayload }: { kind: BookingSubject; seed?: BookingStateSeed; onPayload(p: object): void }) {
   const [reference, setReference] = React.useState("");
@@ -66,7 +66,7 @@ describe("BookingStateField (CONTEXT.md Booking state)", () => {
     expect(sent).toEqual({ bookingState: "TO_BOOK", bookBy: "2027-05-20" });
   });
 
-  it("a saved choice is kept and re-sent; a Proposal seeds Booked as a choice", async () => {
+  it("a saved choice is kept and re-sent", async () => {
     const user = userEvent.setup();
     let sent: object = {};
     render(<Harness kind="ACCOMMODATION" seed={{ bookingState: "NONE", bookingStateSet: true, bookBy: null }} onPayload={(p) => (sent = p)} />);
@@ -74,9 +74,25 @@ describe("BookingStateField (CONTEXT.md Booking state)", () => {
     expect(on("No booking needed")).toHaveAttribute("data-state", "on");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(sent).toEqual({ bookingState: "NONE" });
-    expect(seedFromProposal({ bookingState: "BOOKED" })).toEqual({ bookingState: "BOOKED", bookingStateSet: true, bookBy: null });
-    expect(seedFromProposal(undefined)).toBeUndefined();
-    expect(seedFromProposal({})).toBeUndefined();
+  });
+
+  it("starts from the saved Booking state", async () => {
+    const user = userEvent.setup();
+    const cases = [
+      { seed: { bookingState: "BOOKED", bookingStateSet: true, bookBy: null }, shown: "Booked", sent: { bookingState: "BOOKED" } },
+      { seed: { bookingState: "TO_BOOK", bookingStateSet: true, bookBy: "2027-05-01" }, shown: "To book", sent: { bookingState: "TO_BOOK", bookBy: "2027-05-01" } },
+      { seed: { bookingState: "NONE", bookingStateSet: true, bookBy: null }, shown: "No booking needed", sent: { bookingState: "NONE" } },
+      { seed: { bookingState: "TO_BOOK", bookingStateSet: false, bookBy: null }, shown: "To book", sent: {} },
+    ] satisfies { seed: BookingStateSeed; shown: string; sent: object }[];
+    for (const c of cases) {
+      let sent: object | null = null;
+      const { unmount } = render(<Harness kind="ACCOMMODATION" seed={c.seed} onPayload={(p) => (sent = p)} />);
+      expect(on(c.shown)).toHaveAttribute("data-state", "on");
+      if (c.seed.bookBy) expect(screen.getByLabelText("Book by")).toHaveValue(c.seed.bookBy);
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(sent).toEqual(c.sent);
+      unmount();
+    }
   });
 
   it("an un-chosen saved row derives from the reference, not its stored state", () => {

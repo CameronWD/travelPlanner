@@ -36,8 +36,6 @@ import { formatDayLabel } from "@/lib/dates";
 import type { HomeBase } from "@/lib/home-base";
 import type { ReadyLeg } from "@/lib/home-journey";
 import { driveKey, hopKeys, planTravelKeys, pointKey, routeKey, type TravelLookup } from "@/lib/travel-times/hops";
-import { flagsToFindings } from "@/lib/review/from-flags";
-import { offeredFix } from "@/lib/review/fixed";
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -1147,15 +1145,6 @@ describe("Travel times in the Flags", () => {
       });
       const flag = flags.find((f) => f.id === "tight-temple-bar");
       expect(flag?.message).toBe(`Tight on ${DAY} between A and B: only 10 min, but it's a ~18 min walk.`);
-    });
-
-    it("a Review's stored retime still matches the live Flag computed from the same lookup", () => {
-      const lookup: TravelLookup = new Map([[keyOf("WALK", BAR), ok(18)]]);
-      const [finding] = flagsToFindings(tight(pair(BAR), tokyo(null), lookup));
-      const fix = finding.suggestedFix ?? null;
-      expect(fix).toMatchObject({ kind: "item.times", itemId: "b", startTime: "12:35" });
-      expect(offeredFix(fix, tight(pair(BAR), tokyo(null), lookup)[0])).toBe(fix);
-      expect(offeredFix(fix, tight(pair(BAR), tokyo(null), new Map())[0])).toBeNull();
     });
   });
 

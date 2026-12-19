@@ -31,3 +31,5 @@ The test for keeping a feature is whether it is worth building twice and keeping
 - Production holds no Fork or Chapter data, so the row-deleting migrations remove nothing there. A local database that holds Forks or Chapters, such as the demo Trip, loses them.
 - The empty Fork and Chapter tables and columns stay in the database until each stage's column-drop migration merges.
 - Later cuts are judged against the same test: is the feature worth building twice and keeping in step.
+
+> The second round of cuts is ADR 0087 (2026-12-19).

@@ -23,7 +23,6 @@ The following are **disabled gracefully** without config — the UI hides or dis
 | Google sign-in | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` absent |
 | Web-push notifications | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` absent |
 | Digest delivery | `CRON_SECRET` absent or cron not wired |
-| AI assistant | `ANTHROPIC_API_KEY` absent |
 
 In production you need: Postgres, Google OAuth, a strong `BETTER_AUTH_SECRET` (or `AUTH_SECRET`, still read as a fallback), and `ALLOW_DEV_LOGIN="false"`. Everything else is optional but recommended.
 
@@ -334,20 +333,7 @@ own:
 
 ---
 
-## 7. AI Assistant (optional)
-
-Get an API key at [https://console.anthropic.com/](https://console.anthropic.com/).
-
-```
-ANTHROPIC_API_KEY="<your-anthropic-api-key>"
-AI_MODEL="claude-haiku-5-5"   # optional; this is the default
-```
-
-`AI_MODEL` accepts any Anthropic model ID; `claude-sonnet-5-5` and `claude-opus-5-5` cost more (prices in `lib/ai-pricing.ts`). Without `ANTHROPIC_API_KEY` every AI feature is hidden or disabled; all other features work normally.
-
----
-
-## 8. Suggested production stack
+## 7. Suggested production stack
 
 | Component | Suggestion |
 |---|---|
@@ -361,7 +347,7 @@ The app is platform-agnostic and will run on any Node.js host (Railway, Fly.io, 
 
 ---
 
-## 9. Environment variable reference
+## 8. Environment variable reference
 
 | Variable | Required in prod? | Purpose | Where to get it |
 |---|---|---|---|
@@ -388,10 +374,6 @@ The app is platform-agnostic and will run on any Node.js host (Railway, Fly.io, 
 | `VAPID_SUBJECT` | No (push disabled) | VAPID subject (`mailto:` or `https:`) | Your contact email/URL |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | No (push disabled) | Browser-side VAPID public key (must match `VAPID_PUBLIC_KEY`) | Copy from `VAPID_PUBLIC_KEY` |
 | `CRON_SECRET` | No (digest not sent) | Protects `/api/cron/digest` | `openssl rand -hex 32` |
-| `ANTHROPIC_API_KEY` | No (AI disabled) | Enables AI assistant features | [console.anthropic.com](https://console.anthropic.com/) |
-| `AI_MODEL` | No | Anthropic model ID (default: `claude-haiku-5-5`) | Any valid Anthropic model ID |
-| `REVIEW_MODEL_STANDARD` | No | Model for a Standard Review (default: `claude-sonnet-5`) | Any valid Anthropic model ID |
-| `REVIEW_MODEL_DEEP` | No | Model for a Deep Review (default: `claude-opus-5`) | Any valid Anthropic model ID |
 
 ### Feedback scripts
 
@@ -412,7 +394,7 @@ npm run feedback:resolve -- <id> --note "what you did" --dry-run
 
 ---
 
-## 10. Known limitations & fast-follows
+## 9. Known limitations & fast-follows
 
 A pre-ship hardening review fixed all blocking issues (multi-currency budget
 correctness, a stored-XSS vector, a service-worker cross-user cache leak, error

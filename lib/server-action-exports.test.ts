@@ -38,10 +38,8 @@ const ALLOWLIST: Record<string, string[]> = {
   ],
   "accommodation.ts": ["createAccommodation", "deleteAccommodation", "updateAccommodation"],
   "activity.ts": ["markAllRead"],
-  "ai.ts": ["aiSuggestActivities"],
   "attachments.ts": ["deleteAttachment", "fileAttachment", "moveAttachment", "setAttachmentTitle", "uploadAttachment"],
   "booking-confirmation.ts": ["setNothingToAttach"],
-  "booking-import.ts": ["attachImportedBooking", "confirmProposal", "importBooking"],
   "calendar-feed.ts": [
     "createCalendarFeed",
     "getCalendarFeed",
@@ -115,8 +113,6 @@ const ALLOWLIST: Record<string, string[]> = {
   "rates.ts": ["clearManualRate", "refreshRates", "setManualRate"],
   "release-notes.ts": ["dismissWhatsNew"],
   "reminders.ts": ["addReminder", "deleteReminder", "updateReminder"],
-  "review-permission.ts": ["listReviewPermissions", "setReviewPermission"],
-  "reviews.ts": ["applyFinding", "dismissFinding", "startReview", "undoFinding"],
   "share.ts": ["createShareLink", "listShareLinks", "revokeShareLink", "rotateShareLink", "updateShareLink"],
   "snacks.ts": ["createSnack", "deleteSnack", "deleteVerdict", "saveVerdict", "updateSnack"],
   "stops.ts": [

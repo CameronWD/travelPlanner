@@ -11,7 +11,6 @@ import type { CostRow } from "@/server/actions/costs";
 import type { NoteView } from "./note-thread";
 import type { AttachmentView } from "./attachment-list";
 import { CardActionCluster } from "./card-action-cluster";
-import { highlightAttrs } from "./card-highlight";
 import { BookingStateBadge } from "./booking-state-badge";
 import type { TransportCardTransport } from "@/lib/plan-entity-views";
 
@@ -38,8 +37,6 @@ interface TransportCardProps {
   currentUserId?: string;
   /** Attachments for this transport */
   attachments?: AttachmentView[];
-  /** Booking import: field keys to mark as uncertain (components/trip/card-highlight.ts). */
-  highlight?: readonly string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -59,7 +56,6 @@ export function TransportCard({
   notes,
   currentUserId,
   attachments,
-  highlight,
 }: TransportCardProps) {
   const meta = TRANSPORT_MODE_META[t.mode];
   const detailsLine = transportDetailsLine(t.mode, t);
@@ -106,11 +102,11 @@ export function TransportCard({
                 className="flex flex-wrap items-center gap-1 text-body font-semibold text-foreground"
                 data-testid="transport-heading"
               >
-                {fromLabel && <span {...highlightAttrs(highlight, "depPlace")}>{fromLabel}</span>}
+                {fromLabel && <span>{fromLabel}</span>}
                 {fromLabel && toLabel && (
                   <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                 )}
-                {toLabel && <span {...highlightAttrs(highlight, "arrPlace")}>{toLabel}</span>}
+                {toLabel && <span>{toLabel}</span>}
               </div>
             ) : (
               <div
@@ -126,17 +122,17 @@ export function TransportCard({
               className="flex flex-wrap items-center gap-1 text-meta text-muted-foreground"
               data-testid="transport-subline"
             >
-              {(fromLabel || toLabel) && <span {...highlightAttrs(highlight, "mode")}>{meta.label}</span>}
+              {(fromLabel || toLabel) && <span>{meta.label}</span>}
               {detailsLine && (
                 <>
                   {(fromLabel || toLabel) && <span aria-hidden="true">·</span>}
-                  <span {...highlightAttrs(highlight, "details")}>{detailsLine}</span>
+                  <span>{detailsLine}</span>
                 </>
               )}
               {t.reference && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span {...highlightAttrs(highlight, "reference", "rounded-full bg-muted px-1.5 py-0.5 font-mono text-muted-foreground")}>
+                  <span className="rounded-full bg-muted px-1.5 py-0.5 font-mono text-muted-foreground">
                     {t.reference}
                   </span>
                 </>
@@ -167,14 +163,14 @@ export function TransportCard({
       {(td.dep || td.arr || duration || (!duration && t.driveEstimate)) && (
         <div className="flex flex-wrap items-center gap-3 text-meta text-muted-foreground">
           {td.dep && (
-            <span {...highlightAttrs(highlight, "depAt")}>
+            <span>
               <span className="font-semibold text-foreground/70">dep</span>{" "}
               {shortDate(td.dep.dateISO)} {td.dep.time}{" "}
               <abbr title={fromTimezone ?? "Time zone unknown"} className="no-underline text-foreground/60">{td.dep.zone}</abbr>
             </span>
           )}
           {td.arr && (
-            <span {...highlightAttrs(highlight, "arrAt")}>
+            <span>
               <span className="font-semibold text-foreground/70">arr</span>{" "}
               {td.arr.time}{" "}
               <abbr title={toTimezone ?? "Time zone unknown"} className="no-underline text-foreground/60">{td.arr.zone}</abbr>
@@ -204,7 +200,7 @@ export function TransportCard({
       {t.notes && (
         <div className="flex items-start gap-1.5 text-meta text-muted-foreground">
           <StickyNote className="size-3.5 mt-0.5 shrink-0" aria-hidden="true" />
-          <p {...highlightAttrs(highlight, "notes", "line-clamp-2")}>{t.notes}</p>
+          <p className="line-clamp-2">{t.notes}</p>
         </div>
       )}
 

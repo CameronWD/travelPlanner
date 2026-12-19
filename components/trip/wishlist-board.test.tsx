@@ -72,9 +72,6 @@ vi.mock("./item-card", () => ({
   ),
 }));
 
-vi.mock("./ai-activity-suggestions", () => ({
-  AiActivitySuggestions: () => <div data-testid="ai-suggestions" />,
-}));
 
 vi.mock("./wishlist-add-menu", () => ({
   WishlistAddMenu: () => <button data-testid="wishlist-add-menu">Add an idea</button>,
@@ -455,10 +452,6 @@ describe("WishlistBoard — one grid with Near a Stop chips", () => {
     expect(screen.queryByTestId("wishlist-add-menu")).not.toBeInTheDocument();
   });
 
-  it("no AI suggestion rows on the board", () => {
-    render(<WishlistBoard tripId={TRIP_ID} stops={[ROME, PARIS]} items={[COLOSSEUM]} />);
-    expect(screen.queryByTestId("ai-suggestions")).not.toBeInTheDocument();
-  });
 });
 
 describe("WishlistBoard — Schedule offers that place's days (spec 2026-10-05 §E)", () => {

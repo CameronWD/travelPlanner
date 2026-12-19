@@ -59,7 +59,7 @@ export async function PhaseTravelling({
    * callers/tests that don't exercise the Journal card keep compiling;
    * the real page always has one. */
   userId?: string;
-  /** Home's Next steps list (the Review line inside it), built once by the
+  /** Home's Next steps list, built once by the
    * page for both trees: after today's plan on the phone, under the Today
    * tile on the desktop. A promise streams in behind the lead. */
   nextSteps?: ReactNode | Promise<ReactNode>;

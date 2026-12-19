@@ -28,7 +28,7 @@ describe("seedCostFormState", () => {
       category: null,
       settlement: "ON_TRIP",
     });
-    expect(seedCostFormState(saved, { costMinor: 1, currency: "AUD" }, "AUD")).toEqual({
+    expect(seedCostFormState(saved, "AUD")).toEqual({
       costAmount: "123.45",
       currency: "EUR",
       paidAmount: "123.45",
@@ -40,23 +40,8 @@ describe("seedCostFormState", () => {
     });
   });
 
-  it("seeds a Proposal's inline Cost", () => {
-    expect(
-      seedCostFormState(null, { costMinor: 12_000, currency: "JPY", paidMinor: null, paidAt: null }, "AUD"),
-    ).toEqual({
-      costAmount: "12000",
-      currency: "JPY",
-      paidAmount: "",
-      paidAt: "",
-      paid: false,
-      settlement: "BEFORE",
-      paidCurrency: "JPY",
-      paidCurrencyExplicit: false,
-    });
-  });
-
   it("falls back to an empty Cost in the default currency", () => {
-    expect(seedCostFormState(null, undefined, "AUD")).toEqual({
+    expect(seedCostFormState(null, "AUD")).toEqual({
       costAmount: "",
       currency: "AUD",
       paidAmount: "",
@@ -182,8 +167,8 @@ describe("the paid currency", () => {
     expect(s).toMatchObject({ costAmount: "12000", currency: "JPY", paidCurrency: "AUD", paidAmount: "150.50", paid: true });
   });
 
-  it("a Proposal paid in Home seeds You paid in Home with its decimals", () => {
-    const s = seedCostFormState(null, { costMinor: 12_000, currency: "JPY", paidMinor: 15_050, paidCurrency: "AUD", paidAt: "2026-10-01" }, "AUD");
+  it("a saved Cost paid in Home sends its paid currency back", () => {
+    const s = seedCostFormState(cost({ currency: "JPY", costMinor: 12_000, paidMinor: 15_050, paidCurrency: "AUD", paidAt }), "AUD");
     expect(s).toMatchObject({ costAmount: "12000", currency: "JPY", paidCurrency: "AUD", paidAmount: "150.50" });
     expect(toCostPayload(s)).toMatchObject({ kind: "ok", fields: { paidMinor: 15_050, paidCurrency: "AUD" } });
   });

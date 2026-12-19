@@ -338,7 +338,6 @@ export const GUIDE_UI_STRINGS = [
   "Pre-trip",
   "Packing",
   "Shared",
-  "Import a booking",
   "Create calendar feed",
   "Add Reminder",
   // Working together

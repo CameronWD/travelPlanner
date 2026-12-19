@@ -27,7 +27,6 @@ export function primaryNav(tripRef: string): NavItem[] {
     { label: "Days", href: tripPath(tripRef, "/day") },
     { label: "Calendar", href: tripPath(tripRef, "/calendar") },
     { label: "Money", href: tripPath(tripRef, "/budget") },
-    { label: "Reviews", href: tripPath(tripRef, "/reviews") },
   ];
 }
 
@@ -82,16 +81,15 @@ export interface TripRailItem {
  */
 export function tripRailItems(tripRef: string, daysHref?: Route | null): TripRailItem[] {
   const base = tripPath(tripRef);
-  const nav = primaryNav(tripRef); // Home, Plan, Days, Calendar, Money, Reviews
+  const nav = primaryNav(tripRef); // Home, Plan, Days, Calendar, Money
   const more = moreNav(tripRef); // Wishlist, Journal, Snacks, Checklists, Files, Activity, Settings, Help
   const byLabel = (label: string) => [...nav, ...more].find((i) => i.label === label)!;
 
   // Wishlist gets its own slot in the kit's ordering; the rest of moreNav
-  // (plus Reviews, which has no slot) live on the More page
+  // live on the More page
   // (/trips/:id/more), so More stays lit on any of them and on /more.
   const moreHref = tripPath(tripRef, "/more");
   const moreItems = [
-    byLabel("Reviews"),
     ...more.filter((item) => item.label !== "Wishlist"),
     { label: "More", href: moreHref },
   ];
@@ -133,7 +131,7 @@ export interface TripSidebarGroup {
  * section, no More. Hrefs still come from
  * primaryNav/moreNav; matching mirrors tripRailItems (Home exact, Days on the
  * /day prefix, everything else on its own prefix). The Dock keeps
- * tripRailItems — a 96px strip has no room for fifteen rows.
+ * tripRailItems — a 96px strip has no room for thirteen rows.
  */
 export function tripSidebarGroups(tripRef: string, daysHref?: Route | null): TripSidebarGroup[] {
   const base = tripPath(tripRef);
@@ -147,7 +145,7 @@ export function tripSidebarGroups(tripRef: string, daysHref?: Route | null): Tri
   const days: TripSidebarItem = { label: "Days", href: daysHref ?? daysIndexHref, match: (p) => isDaysActive(daysIndexHref, p, base) };
   return [
     { heading: "Plan it", items: [item("Home"), item("Plan"), days, item("Calendar"), item("Money"), item("Wishlist")] },
-    { heading: "Keep", items: [item("Journal"), item("Snacks"), item("Checklists"), item("Files"), item("Reviews"), item("Activity")] },
+    { heading: "Keep", items: [item("Journal"), item("Snacks"), item("Checklists"), item("Files"), item("Activity")] },
     { heading: null, items: [item("Settings"), item("Help")] },
   ];
 }

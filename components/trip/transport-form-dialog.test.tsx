@@ -1789,44 +1789,62 @@ describe("TransportFormDialog: a Stop end keeps its departure/arrival point (Tas
   });
 });
 
-describe("TransportFormDialog: Proposal mode (Booking import)", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("seeds from initialValues, previews, reports drafts and confirms instead of creating", async () => {
-    const user = userEvent.setup();
-    const onSubmitOverride = vi.fn().mockResolvedValue({ success: true });
-    const onDraftChange = vi.fn();
-    render(
-      <TransportFormDialog
-        tripId="t" stops={STOPS} open onOpenChange={vi.fn()}
-        initialValues={{ mode: "TRAIN", fromStopId: "rom", toStopId: "flo", depAt: "2026-07-01T08:00", reference: "ABC", costMinor: 4_500, currency: "EUR" }}
-        onDraftChange={onDraftChange}
-        onSubmitOverride={onSubmitOverride}
-        preview={<div>preview card</div>}
-      />,
-    );
-    expect(screen.getByTestId("proposal-preview")).toHaveTextContent("preview card");
-    expect(onDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "TRAIN", fromStopId: "rom", toStopId: "flo", depAt: "2026-07-01T08:00", reference: "ABC", costMinor: 4_500, currency: "EUR" }));
-    const ref = screen.getByDisplayValue("ABC");
-    await user.clear(ref);
-    await user.type(ref, "XYZ");
-    expect(onDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({ reference: "XYZ" }));
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(onSubmitOverride).toHaveBeenCalledWith(expect.objectContaining({ mode: "TRAIN", reference: "XYZ", anchorStopId: undefined }));
-    expect(createTransport).not.toHaveBeenCalled();
+describe("TransportFormDialog: ordinary add and edit send exactly what was typed", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mock.reset();
   });
 
-  it("ignores initialValues when editing a saved leg", () => {
+  it("an ordinary add sends the exact create input", async () => {
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} homeCurrency="AUD" />);
+    await user.click(screen.getByRole("radio", { name: "Train" }));
+    await openComboboxAndSelectStop(user, "^From:", "London");
+    await openComboboxAndSelectStop(user, "^To:", "Paris");
+    fireEvent.change(screen.getByLabelText("Leaves London"), { target: { value: "2026-07-10T09:00" } });
+    fireEvent.change(screen.getByLabelText("Arrives Paris"), { target: { value: "2026-07-10T12:15" } });
+    await user.type(screen.getByLabelText(/^Booking ref/), "TGV-9");
+    await user.click(screen.getByRole("radio", { name: "To book" }));
+    await user.click(screen.getByRole("button", { name: "+ Add cost" }));
+    await user.type(screen.getByLabelText(/^cost amount$/i), "80.00");
+    await user.type(screen.getByLabelText("Notes"), "Quiet coach");
+    await user.click(screen.getByRole("button", { name: "Add train" }));
+    expect(vi.mocked(createTransport).mock.calls).toStrictEqual([["trip-1", {
+      mode: "TRAIN", fromStopId: "stop-a", depIsHome: false, depPlace: undefined, toStopId: "stop-b", arrIsHome: false, arrPlace: undefined,
+      depAt: "2026-07-10T09:00", arrAt: "2026-07-10T12:15", reference: "TGV-9",
+      carrier: undefined, serviceNumber: undefined, seat: undefined, coach: undefined, platform: undefined, terminal: undefined, gate: undefined,
+      bookingState: "TO_BOOK", notes: "Quiet coach", anchorStopId: "stop-a",
+      costMinor: 8000, currency: "AUD", paidMinor: undefined, paidAt: undefined, settlement: "BEFORE",
+    }]]);
+    expect(updateTransport).not.toHaveBeenCalled();
+  });
+
+  it("an ordinary edit sends the exact patch", async () => {
+    const user = userEvent.setup();
+    const cost = {
+      id: "cost-1", costMinor: 9900, paidMinor: null, currency: "EUR", rateToHome: 0.6, paidAt: null, dueDate: null,
+      settlement: "BEFORE" as const, ownerType: "TRANSPORT" as const, ownerId: "transport-99", label: null, category: null,
+    };
     render(
       <TransportFormDialog
-        tripId="t" stops={STOPS} open onOpenChange={vi.fn()}
-        transport={{ id: "tr-1", bookingStateSet: false, mode: "FLIGHT", fromStopId: "rom", toStopId: "flo", depIsHome: false, arrIsHome: false, depPlace: null, arrPlace: null, depAt: null, arrAt: null, reference: "SAVED", notes: null, sortOrder: 0, anchorStopId: "rom" } as unknown as TransportCardTransport}
-        initialValues={{ mode: "TRAIN", reference: "ABC" }}
+        {...baseProps}
+        transport={{ ...existingTransport, anchorStopId: "stop-a", bookingState: "BOOKED", bookingStateSet: true }}
+        homeCurrency="AUD"
+        costs={[cost]}
       />,
     );
-    expect(screen.getByDisplayValue("SAVED")).toBeInTheDocument();
-    expect(screen.queryByDisplayValue("ABC")).toBeNull();
-    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+    const reference = screen.getByLabelText(/^Booking ref/);
+    await user.clear(reference);
+    await user.type(reference, "TGV-456");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(vi.mocked(updateTransport).mock.calls).toStrictEqual([["transport-99", {
+      mode: "TRAIN", fromStopId: "stop-a", depIsHome: false, depPlace: "St Pancras", toStopId: "stop-b", arrIsHome: false, arrPlace: "Gare du Nord",
+      depAt: "2026-07-10T09:00", arrAt: "2026-07-10T12:15", reference: "TGV-456",
+      carrier: null, serviceNumber: null, seat: null, coach: null, platform: null, terminal: null, gate: null,
+      bookingState: "BOOKED", bookBy: null, notes: "Book seats in advance", anchorStopId: "stop-a",
+      costMinor: 9900, currency: "EUR", paidMinor: undefined, paidAt: null, settlement: "BEFORE",
+    }]]);
+    expect(createTransport).not.toHaveBeenCalled();
   });
 });
 
@@ -2138,25 +2156,6 @@ describe("TransportFormDialog: Travel details", () => {
     expect(screen.getByText("Discard changes?")).toBeInTheDocument();
   });
 
-  it("a Proposal seeds the details and sends them through the draft and the confirm", async () => {
-    const user = userEvent.setup();
-    const onSubmitOverride = vi.fn().mockResolvedValue({ success: true });
-    const onDraftChange = vi.fn();
-    render(
-      <TransportFormDialog
-        tripId="t" stops={STOPS} open onOpenChange={vi.fn()}
-        initialValues={{ mode: "FLIGHT", carrier: "Qantas", gate: "B14" }}
-        onDraftChange={onDraftChange}
-        onSubmitOverride={onSubmitOverride}
-      />,
-    );
-    expect(screen.getByLabelText("Airline")).toHaveValue("Qantas");
-    expect(within(screen.getByRole("group", { name: "Travel details" })).getByLabelText("Flight number")).toBeInTheDocument();
-    expect(onDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({ carrier: "Qantas", gate: "B14" }));
-    expect(onDraftChange.mock.lastCall![0]).not.toHaveProperty("seat");
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(onSubmitOverride).toHaveBeenCalledWith(expect.objectContaining({ carrier: "Qantas", gate: "B14" }));
-  });
 });
 
 describe("TransportFormDialog: a place end's own zone", () => {
@@ -2514,11 +2513,6 @@ describe("TransportFormDialog: a journey with a layover", () => {
     expect(screen.queryByRole("checkbox", { name: /layover|change/i })).toBeNull();
   });
 
-  it("the booking import's proposal editor has no box", () => {
-    render(<TransportFormDialog {...props} onSubmitOverride={vi.fn()} />);
-    expect(box()).toBeNull();
-  });
-
   it("the layover fields are required: an empty one stops the save and says what is missing", async () => {
     vi.unstubAllEnvs();
     const user = userEvent.setup();
@@ -2629,7 +2623,7 @@ describe("TransportFormDialog: a drive's Travel time", () => {
 
   it("a departure with a five-digit year shows the line with no Set arrival button", async () => {
     vi.mocked(driveTimeForEnds).mockResolvedValue(REAL);
-    render(<TransportFormDialog {...fixtureProps} initialValues={{ mode: "CAR", fromStopId: "bne", toStopId: "twd", depAt: "20261-12-04T09:00" }} />);
+    render(<TransportFormDialog {...fixtureProps} transport={{ ...savedDrive, depAt: new Date("+020261-12-03T23:00:00Z"), arrAt: null }} />);
     expect(screen.getByLabelText("Leaves Brisbane")).toBeInTheDocument();
     expect(await screen.findByText("About 1h 12m · 95 km by road")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Set arrival to/ })).toBeNull();
@@ -2744,20 +2738,6 @@ describe("TransportFormDialog: a drive's Travel time", () => {
     expect(driveTimeForEnds).not.toHaveBeenCalled();
   });
 
-  it("Proposal mode shows no line and looks nothing up", async () => {
-    vi.mocked(driveTimeForEnds).mockResolvedValue(REAL);
-    render(
-      <TransportFormDialog
-        {...fixtureProps}
-        initialValues={{ mode: "CAR", fromStopId: "bne", toStopId: "twd", depAt: "2026-12-05T09:00", arrAt: "2026-12-05T11:00" }}
-        onSubmitOverride={vi.fn(async () => ({ success: true as const }))}
-      />,
-    );
-    await act(async () => {});
-    expect(screen.getByLabelText("Leaves Brisbane")).toHaveValue("2026-12-05T09:00");
-    expect(driveTimeForEnds).not.toHaveBeenCalled();
-    expect(screen.queryByText(/^About /)).toBeNull();
-  });
 });
 
 describe("TransportFormDialog: Journey and Travel details stay open; Cost and More fold (Task 12)", () => {

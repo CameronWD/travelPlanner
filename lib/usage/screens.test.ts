@@ -22,7 +22,6 @@ describe("screenForPath", () => {
     ["/trips/x/checklists", "checklists"],
     ["/trips/x/files", "files"],
     ["/trips/x/activity", "activity"],
-    ["/trips/x/reviews", "reviews"],
     ["/trips/x/wishlist", "wishlist"],
     ["/trips/x/journal", "journal"],
     ["/trips/x/snacks", "snacks"],

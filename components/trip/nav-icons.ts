@@ -1,10 +1,10 @@
 import {
   Activity, BookOpen, Calendar, CalendarDays, CircleHelp, Cookie, Heart, Home, ListChecks,
-  Map, Menu, Paperclip, SearchCheck, Settings, Sunrise, Wallet, type LucideIcon,
+  Map, Menu, Paperclip, Settings, Sunrise, Wallet, type LucideIcon,
 } from "lucide-react";
 
 export type NavLabel =
-  | "Home" | "Plan" | "Days" | "Calendar" | "Money" | "Wishlist" | "Reviews"
+  | "Home" | "Plan" | "Days" | "Calendar" | "Money" | "Wishlist"
   | "Tomorrow" | "Journal" | "Snacks" | "Checklists" | "Files" | "Activity" | "Settings" | "Help" | "More";
 
 /**
@@ -14,6 +14,6 @@ export type NavLabel =
  * server and client components alike.
  */
 export const NAV_ICONS: Record<NavLabel, LucideIcon> = {
-  Home, Plan: Map, Days: CalendarDays, Calendar, Money: Wallet, Wishlist: Heart, Reviews: SearchCheck,
+  Home, Plan: Map, Days: CalendarDays, Calendar, Money: Wallet, Wishlist: Heart,
   Tomorrow: Sunrise, Journal: BookOpen, Snacks: Cookie, Checklists: ListChecks, Files: Paperclip, Activity, Settings, Help: CircleHelp, More: Menu,
 };

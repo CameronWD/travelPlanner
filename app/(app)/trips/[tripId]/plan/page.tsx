@@ -22,7 +22,6 @@ import { itemPhotoUrl } from "@/lib/item-photo";
 import { titlesByDate } from "@/lib/day-titles";
 import { readRemindersAbout } from "@/lib/reminder-reads";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
-import { isAiConfigured } from "@/lib/ai";
 import { tripTodayISO } from "@/lib/trip-today";
 import { homeMapPoint } from "@/lib/route-map";
 import { planDateRange, planHeaderMeta, tripEyebrow } from "@/lib/plan/plan-model";
@@ -40,13 +39,7 @@ import { PlanFitStrip, PlanHeaderActions } from "@/components/plan/plan-header-a
 
 export const metadata: Metadata = { title: "Plan" };
 
-/**
- * A Booking import reads the booking in one Server Action on this page,
- * measured at up to ~20 s; Vercel Hobby's default without Fluid compute is
- * 10 s, which would cut it off as "busy" after a paid call. A page-level
- * maxDuration covers every Server Action used on the page (Next 16 docs,
- * route-segment-config/maxDuration). docs/DEPLOY.md "Enabling AI".
- */
+// Route segment config is read statically, so this must stay a literal.
 export const maxDuration = 60;
 
 /** The list's 1fr column beside the rail: 280px at lg, 320px from xl (PLAN.md §1.2). */
@@ -343,7 +336,6 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
     deadline: planDeadline,
   });
 
-  const aiConfigured = isAiConfigured();
   const planCounts = Object.fromEntries(
     [...dayItemsByStopId].map(([id, items]) => [id, items.filter((i) => i.stopId === id).length]),
   );
@@ -373,8 +365,8 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
             eyebrow={tripEyebrow(trip?.name ?? "", trip?.startDate ?? null)}
             title="Plan"
             meta={planHeaderMeta(planSummary, trip?.startDate ?? null, trip?.endDate ?? null)}
-            actions={<PlanHeaderActions tripId={tripId} aiConfigured={aiConfigured} />}
-            mobileAction={<PlanAddSheet tripId={tripId} aiConfigured={aiConfigured} />}
+            actions={<PlanHeaderActions />}
+            mobileAction={<PlanAddSheet />}
             trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />}
           />
         </PlanRiseIn>

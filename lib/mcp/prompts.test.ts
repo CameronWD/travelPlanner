@@ -31,6 +31,15 @@ function textOf(message: { content: unknown }): string {
 }
 
 describe("MCP prompts", () => {
+  it("offers the review-plan prompt and no Review tool", async () => {
+    const c = await connectTestClient();
+    const tools = (await c.listTools()).tools.map((t) => t.name);
+    for (const gone of ["review_trip", "list_reviews", "get_review"]) expect(tools).not.toContain(gone);
+    const prompts = (await c.listPrompts()).prompts.map((p) => p.name);
+    expect(prompts).toContain("review-plan");
+    for (const gone of ["review_trip", "list_reviews", "get_review"]) expect(c.getInstructions()).not.toContain(gone);
+  });
+
   it("lists review-plan and pack-for", async () => {
     const c = await connectTestClient();
     const names = (await c.listPrompts()).prompts.map((p) => p.name);

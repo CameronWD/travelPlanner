@@ -39,7 +39,6 @@ import { RouteMapTile } from "@/components/trip/home/desktop/route-map-tile";
 import { loadHomePlanningData, type HomePlanningData } from "@/lib/desktop-home-loader";
 import { buildHomeMapStops } from "@/lib/home-map-stops";
 import type { TripPhase } from "@/lib/trip-phase";
-import { latestReviewOpenCount, runningReview } from "@/lib/review-reads";
 import { homeNextSteps } from "@/components/trip/home/home-next-steps";
 import { loadTravellingHome } from "@/lib/travelling-home-loader";
 import { HomeFreshness } from "@/components/trip/home/home-freshness";
@@ -66,7 +65,7 @@ export default async function TripHomePage({
   // Trip's own today. The Trip is the layout's cache()d shell row, so the
   // object handed to loadHomePlanningData is the same one every caller gets.
   const tripPromise = readTripShell(tripId);
-  const [trip, coverStopsRaw, myTrips, reminders, latest, running, slug] = await Promise.all([
+  const [trip, coverStopsRaw, myTrips, reminders] = await Promise.all([
     tripPromise,
     db.stop.findMany({
       where: { tripId, lat: { not: null }, lng: { not: null } },
@@ -77,14 +76,6 @@ export default async function TripHomePage({
     // Reminders due today or tomorrow are Next steps in every Phase. "today"
     // is the Trip's own.
     tripPromise.then((row) => (row ? listRemindersForTrip(tripId, tripTodayISO(row.stops, row.homeTimezone)) : [])),
-    // Spec 2026-10-17 R10: Home's "N open from the <date> review". Every
-    // Traveller may read every Review (R9); the count drops Findings a
-    // Surprise hides from this viewer, as the tab does.
-    latestReviewOpenCount(tripId),
-    // Spec 2026-10-18 A7: while a Review runs, Home says so instead of a
-    // stale count from before it started.
-    runningReview(tripId),
-    tripSlugFor(tripId),
   ]);
   if (!trip) notFound();
 
@@ -183,10 +174,6 @@ export default async function TripHomePage({
     userId: user.id,
     today,
     phase,
-    slug,
-    timeZone: currentTripTimezone(orderPlanStops(trip.stops), trip.homeTimezone),
-    latest,
-    running,
     planning,
     reminders,
   });

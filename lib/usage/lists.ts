@@ -68,7 +68,6 @@ export type UsageScreen = (typeof USAGE_SCREENS)[number];
 export type UsageAction = (typeof USAGE_ACTIONS)[number];
 export type DayChangeMethod = (typeof DAY_CHANGE_METHODS)[number];
 export type MoreRow = (typeof MORE_ROWS)[number];
-export type ReviewKind = (typeof REVIEW_KINDS)[number];
 export type UsageDetail = (typeof USAGE_DETAILS)[number];
 export type UsagePhase = (typeof USAGE_PHASES)[number];
 export type OpenMode = (typeof OPEN_MODES)[number];
@@ -76,7 +75,6 @@ export type UsageSite = (typeof USAGE_SITES)[number];
 
 export const MORE_ROW_BY_LABEL: Record<string, MoreRow> = {
   Calendar: "calendar",
-  Reviews: "reviews",
   Wishlist: "wishlist",
   Journal: "journal",
   Snacks: "snacks",

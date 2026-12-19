@@ -139,23 +139,6 @@ describe("PrivacyPage", () => {
     expect(screen.getByText(/access token, refresh token, ID token/i)).toBeInTheDocument();
   });
 
-  // Fix round 2, N1: Anthropic was undisclosed, and must be worded so it
-  // stays true whether ANTHROPIC_API_KEY is set or not (lib/ai.ts's
-  // isAiConfigured gate, flippable per README.md with no code change) — so
-  // the page must not simply assert it as a live, unconditional contact.
-  it("discloses Anthropic as an optional, admin-gated AI assist", async () => {
-    render(await PrivacyPage());
-    expect(screen.getByText(/Anthropic \(Claude\)/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/off unless I\s*turn it on/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/the entire text you paste/i),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/the file you choose to import/i)).toBeInTheDocument();
-    expect(screen.getByText(/only if you confirm something it found/i)).toBeInTheDocument();
-  });
-
   // Fix round 2, N2/N6: "private build artifact" asserted a GitHub repo
   // visibility this repo cannot confirm, and implied the Admin's own copy
   // is made only after the 30-day window rather than during it.
@@ -213,23 +196,11 @@ describe("PrivacyPage", () => {
     ).toBeInTheDocument();
   });
 
-  // Fix round 3, N1: the activity-suggestion payload was incomplete —
-  // server/actions/ai.ts:51-55 loads every existing Item title on the Stop
-  // and lib/ai.ts:97-100 inlines them into the prompt as "Avoid
-  // suggesting: …". That's Traveller-authored content and belongs in the
-  // colon-introduced exhaustive list of what leaves the system.
-  it("discloses that existing Item titles are sent with an activity suggestion", async () => {
-    render(await PrivacyPage());
-    expect(
-      screen.getByText(/titles of the Items already on that Stop/i),
-    ).toBeInTheDocument();
-  });
-
   // Fix round 3, second item: silence on who can read a GitHub Actions
   // artifact reads as an implicit "it's protected" in a section headed
   // "who it is shared with". This is a mechanism claim (stable under
   // either repo-visibility setting), not a visibility claim — same shape
-  // as the Anthropic on/off wording.
+  // as an on/off setting.
   it("states the GitHub artifact's visibility mechanism without asserting a setting", async () => {
     render(await PrivacyPage());
     expect(

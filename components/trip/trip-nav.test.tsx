@@ -247,9 +247,9 @@ describe("tripRailItems", () => {
     ]);
   });
 
-  it("lights More on the Reviews tab (it has no rail slot of its own)", () => {
+  it("lights More on the Journal tab (it has no rail slot of its own)", () => {
     const more = tripRailItems("t1").find((i) => i.label === "More")!;
-    expect(more.match("/trips/t1/reviews")).toBe(true);
+    expect(more.match("/trips/t1/journal")).toBe(true);
   });
 
   it("tripRailItems points Days at the default day when given one, and still lights Days on any other date (ADR 0063)", () => {
@@ -263,12 +263,12 @@ describe("tripRailItems", () => {
 });
 
 describe("tripSidebarGroups (Feedback cmumd26ny000104jywgykrva2)", () => {
-  it("lists all fifteen sections in three groups with no More", () => {
+  it("lists all thirteen sections in three groups with no More", () => {
     const groups = tripSidebarGroups("t1", null);
     expect(groups.map((g) => g.heading)).toEqual(["Plan it", "Keep", null]);
     expect(groups.flatMap((g) => g.items.map((i) => i.label))).toEqual([
       "Home", "Plan", "Days", "Calendar", "Money", "Wishlist",
-      "Journal", "Snacks", "Checklists", "Files", "Reviews", "Activity",
+      "Journal", "Snacks", "Checklists", "Files", "Activity",
       "Settings", "Help",
     ]);
   });

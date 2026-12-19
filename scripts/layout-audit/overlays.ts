@@ -15,8 +15,7 @@
  *
  * Recipes are data (last walked against the app 2026-11-19), so OVERLAYS is
  * a plain literal array. Before adding a trigger, read the component: a
- * button that looks like it opens a form may be the action itself (Reviews'
- * "Standard Review" starts a Review). Every step targets an element by accessible role via
+ * button that looks like it opens a form may be the action itself. Every step targets an element by accessible role via
  * `getByRole`, never `getByText`/`getByLabel`: several triggers exist twice
  * in the DOM with one copy `display:none` (a mobile/desktop pair, usually),
  * and `getByRole` skips the hidden copy while `getByText` would not.
@@ -120,9 +119,6 @@ export const SUBMIT_LABELS = [
   "Invite",
   "Schedule",
   "Add note",
-  "Standard Review",
-  "Deep Review",
-  "Start Deep Review",
   "Apply",
   "Dismiss",
   "Undo",
@@ -130,7 +126,6 @@ export const SUBMIT_LABELS = [
   "This is fine",
   "Mark all read",
   "Save Reminder",
-  "Read booking",
   "Nothing to attach",
   "Sign out",
   "Revoke",
@@ -261,29 +256,6 @@ export const OVERLAYS: OverlayRecipe[] = [
     ],
     expect: { role: "dialog", name: "Feedback" },
   },
-  {
-    // The Feedback panel over a long trip page, where its keyboard-up state
-    // was reported as cramped.
-    id: "feedback-reviews",
-    route: "/reviews",
-    tripScoped: true,
-    only: "desktop",
-    form: true,
-    steps: [{ click: { role: "button", name: "Feedback", exact: true } }],
-    expect: { role: "dialog", name: "Feedback" },
-  },
-  {
-    id: "feedback-reviews-phone",
-    route: "/reviews",
-    tripScoped: true,
-    only: "phone",
-    form: true,
-    steps: [
-      { click: { role: "button", name: "/^More( trip sections.*)?$/" } },
-      { click: { role: "button", name: "Feedback", exact: true, within: "dialog" } },
-    ],
-    expect: { role: "dialog", name: "Feedback" },
-  },
 
   // --- Reminders (a Checklists tab on phones, a Checklists card on desktop) ---
   {
@@ -355,27 +327,6 @@ export const OVERLAYS: OverlayRecipe[] = [
       { click: { role: "button", name: "Add a stop", exact: true, within: "dialog" } },
     ],
     expect: { role: "dialog", name: "Add a stop" },
-  },
-  {
-    id: "import-booking",
-    route: "/plan",
-    tripScoped: true,
-    only: "desktop",
-    form: true,
-    steps: [{ click: { role: "button", name: "Import a booking", exact: true } }],
-    expect: { role: "dialog", name: "Import a booking" },
-  },
-  {
-    id: "import-booking-phone",
-    route: "/plan",
-    tripScoped: true,
-    only: "phone",
-    form: true,
-    steps: [
-      { click: { role: "button", name: "Add to the plan", exact: true } },
-      { click: { role: "button", name: "Import a booking", exact: true, within: "dialog" } },
-    ],
-    expect: { role: "dialog", name: "Import a booking" },
   },
   {
     // Phones: a Stop row ("Open {stop}", components/plan/mobile/

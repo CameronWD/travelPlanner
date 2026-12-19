@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BookingImportButton } from "@/components/booking-import/booking-import-sheet";
 import type { RouteMapStop } from "@/components/trip/route-map";
 import type { HomeMapPoint } from "@/lib/route-map";
 import type { PlanSummary } from "@/lib/plan-overview";
@@ -11,19 +10,9 @@ import { FitStrip } from "./fit-tile";
 import { PlanMapDialog } from "./plan-mini-map";
 import { usePlanBody } from "./plan-body";
 
-interface PlanExtrasProps {
-  tripId: string;
-  aiConfigured: boolean;
-}
-
-/** PLAN.md §1.1 header pills: Import a booking · the ink "Add a stop". */
-export function PlanHeaderActions({ tripId, aiConfigured }: PlanExtrasProps) {
-  return (
-    <>
-      {aiConfigured && <BookingImportButton tripId={tripId} />}
-      <PlanAddStopButton />
-    </>
-  );
+/** PLAN.md §1.1 header pill: the ink "Add a stop". */
+export function PlanHeaderActions() {
+  return <PlanAddStopButton />;
 }
 
 function PlanAddStopButton() {

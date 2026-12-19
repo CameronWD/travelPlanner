@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { extractText, getDocumentProxy } from "unpdf";
-import { tinyPdf } from "@/test/fixtures/booking-import/tiny-pdf";
+import { tinyPdf } from "@/test/fixtures/pdf/tiny-pdf";
 
 describe("unpdf (real library)", () => {
   it("extracts text from an in-memory PDF", async () => {

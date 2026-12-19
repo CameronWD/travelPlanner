@@ -182,7 +182,6 @@ export const ROUTES: RouteDef[] = [
   { label: "journal", sub: "/journal", auth: true, tripScoped: true },
   { label: "activity", sub: "/activity", auth: true, tripScoped: true },
   { label: "settings", sub: "/settings", auth: true, tripScoped: true },
-  { label: "reviews", sub: "/reviews", auth: true, tripScoped: true },
   { label: "more", sub: "/more", auth: true, tripScoped: true },
   { label: "trip-help", sub: "/help", auth: true, tripScoped: true },
   // Resolved per trip at run time (LAYOUT_AUDIT_DAY, or a derived in-range
@@ -272,7 +271,7 @@ const PAIR_PROFILES = ["iphone17-pwa", "mbp14"];
 const OVERLAY_PROFILES = ["iphone17-browser", "iphone17-pwa", "iphone12-browser", "mbp14"];
 const OVERLAY_KEYBOARD_PROFILES = ["iphone17-browser", "iphone12-browser", "iphone17-pwa"];
 
-export const PAID_HOST_PATTERN = /^https?:\/\/([^/?#:]*\.)?(googleapis\.com|gstatic\.com|maps\.google\.com|nominatim\.openstreetmap\.org|anthropic\.com)(:\d+)?([/?#]|$)/;
+export const PAID_HOST_PATTERN = /^https?:\/\/([^/?#:]*\.)?(googleapis\.com|gstatic\.com|maps\.google\.com|nominatim\.openstreetmap\.org)(:\d+)?([/?#]|$)/;
 
 /** The routes whose loading state is captured (set "loading"). */
 export const LOADING_ROUTE_LABELS = [
@@ -284,7 +283,6 @@ export const LOADING_ROUTE_LABELS = [
   "calendar",
   "checklists",
   "wishlist",
-  "reviews",
   "files",
   "journal",
 ];

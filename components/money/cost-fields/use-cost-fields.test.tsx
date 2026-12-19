@@ -99,7 +99,7 @@ describe("useCostFields", () => {
 
   it("an existing Cost seeded and saved untouched gives the payload it gave before", () => {
     const row = cost({ currency: "JPY", costMinor: 12_000, paidMinor: 11_500, paidCurrency: null, paidAt: new Date("2026-10-01T00:00:00Z") });
-    const { result } = renderHook(() => useCostFields(seedCostFormState(row, undefined, "AUD")));
+    const { result } = renderHook(() => useCostFields(seedCostFormState(row, "AUD")));
     expect(result.current.payload()).toStrictEqual({
       kind: "ok",
       fields: { costMinor: 12_000, currency: "JPY", paidMinor: 11_500, paidAt: "2026-10-01", settlement: "BEFORE" },
@@ -108,7 +108,7 @@ describe("useCostFields", () => {
 
   it("a Cost stored as paid in Home, unticked, sends no paid currency", () => {
     const row = cost({ currency: "EUR", costMinor: 55_000, paidMinor: 90_512, paidCurrency: "AUD", paidAt: new Date("2026-10-01T00:00:00Z") });
-    const { result } = renderHook(() => useCostFields(seedCostFormState(row, undefined, "AUD")));
+    const { result } = renderHook(() => useCostFields(seedCostFormState(row, "AUD")));
     act(() => result.current.fieldProps.onPaidChange(false));
     expect(result.current.payload()).toStrictEqual({
       kind: "ok",

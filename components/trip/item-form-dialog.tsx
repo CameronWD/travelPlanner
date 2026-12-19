@@ -38,9 +38,9 @@ import { COST_ERROR_KEYS, InlineCostFields, costSummary } from "@/components/mon
 import { FormSection, hasErrorIn } from "@/components/ui/form-section";
 import { useCostFields } from "@/components/money/cost-fields/use-cost-fields";
 import { seedCostFormState } from "@/lib/money/cost-form-state";
-import { fail, type ActionResult } from "@/lib/action-result";
+import { fail } from "@/lib/action-result";
 import { toPatch } from "@/lib/patch";
-import { BookingStateField, seedFromProposal, useBookingStateField } from "./booking-state-field";
+import { BookingStateField, useBookingStateField } from "./booking-state-field";
 import { NothingToAttachSwitch } from "./nothing-to-attach-switch";
 import { hasBookingConfirmation } from "@/lib/booking-confirmation";
 import { OpeningHoursEditor } from "@/components/trip/opening-hours-editor";
@@ -48,9 +48,7 @@ import type { OpeningHours } from "@/lib/opening-hours";
 import { TryListEditor, draftFromTryList, tryListPayload } from "@/components/trip/try-list-editor";
 import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { refundLabel, slotLabel, startFromSlot } from "@/lib/slot-time";
-import type { ProposedItemInput } from "@/lib/booking-import/types";
 import type { ItemInput } from "@/lib/validations/item";
-import { useDraftReporter } from "@/components/ui/use-draft-reporter";
 import { AttachmentList, type AttachmentView } from "@/components/trip/attachment-list";
 import { DidntDoChoice, type DidntDo } from "@/components/trip/didnt-do";
 import { ItemPhotoThumb } from "@/components/trip/item-photo-thumb";
@@ -119,14 +117,6 @@ export interface ItemFormDialogProps {
   /** The Trip's Travellers. With `currentUserId`, shows "Surprise for…" (CONTEXT.md Surprise). */
   members?: TravellerLike[];
   currentUserId?: string;
-  /** Booking import (Proposal mode): seeds a NEW record's fields. Ignored when editing a saved one. */
-  initialValues?: Partial<ProposedItemInput>;
-  /** Proposal mode: told the would-be input on every change (live preview). */
-  onDraftChange?: (input: ProposedItemInput) => void;
-  /** Proposal mode: replaces the create call; the save button reads "Confirm". */
-  onSubmitOverride?: (input: ProposedItemInput) => Promise<ActionResult>;
-  /** Proposal mode: a live preview card shown at the top of the form. */
-  preview?: React.ReactNode;
   /** Edit mode: offers Didn't do it (Skipped / Not today / Un-skip) in the footer. */
   didntDo?: DidntDo;
   /** The Trip's own today; the Unplanned checkbox shows only on this day or earlier. */
@@ -395,10 +385,6 @@ export function ItemFormDialog({
   onAddReminder,
   members,
   currentUserId,
-  initialValues,
-  onDraftChange,
-  onSubmitOverride,
-  preview,
   didntDo,
   todayISO,
 }: ItemFormDialogProps) {
@@ -427,10 +413,6 @@ export function ItemFormDialog({
         onAddReminder={onAddReminder}
         members={members}
         currentUserId={currentUserId}
-        initialValues={initialValues}
-        onDraftChange={onDraftChange}
-        onSubmitOverride={onSubmitOverride}
-        preview={preview}
         didntDo={didntDo}
         todayISO={todayISO}
       />
@@ -518,10 +500,6 @@ interface ItemFormProps {
   onAddReminder?: () => void;
   members?: TravellerLike[];
   currentUserId?: string;
-  initialValues?: Partial<ProposedItemInput>;
-  onDraftChange?: (input: ProposedItemInput) => void;
-  onSubmitOverride?: (input: ProposedItemInput) => Promise<ActionResult>;
-  preview?: React.ReactNode;
   didntDo?: DidntDo;
   todayISO?: string;
 }
@@ -543,16 +521,10 @@ function ItemForm({
   onAddReminder,
   members,
   currentUserId,
-  initialValues,
-  onDraftChange,
-  onSubmitOverride,
-  preview,
   didntDo,
   todayISO,
 }: ItemFormProps) {
   const isEdit = Boolean(item);
-  // Booking import (Proposal mode) seeds a new Item only; a saved one always wins.
-  const proposed = item ? undefined : initialValues;
 
   // Determine the single existing cost (if any) for prefill.
   // When >1 costs exist the CostEditor is authoritative — hide the inline fields.
@@ -561,36 +533,35 @@ function ItemForm({
 
   const defaultCurrency = homeCurrency ?? "AUD";
 
-  const [title, setTitle] = React.useState(item?.title ?? proposed?.title ?? "");
+  const [title, setTitle] = React.useState(item?.title ?? "");
   const [category, setCategory] = React.useState<Category>(
-    (item?.category as Category) ?? proposed?.category ?? "SIGHTSEEING",
+    (item?.category as Category) ?? "SIGHTSEEING",
   );
   const arriveOf = React.useCallback(
     (id: string) => stops.find((s) => s.id === id)?.arriveDate ?? null,
     [stops],
   );
-  const initialStopId = item?.stopId ?? proposed?.stopId ?? defaultStopId ?? "";
+  const initialStopId = item?.stopId ?? defaultStopId ?? "";
   const [stopId, setStopId] = React.useState(initialStopId);
   const [date, setDate] = React.useState(
     item?.date ??
-      proposed?.date ??
       defaultDate ??
       (defaultUnscheduled ? "" : (arriveOf(initialStopId) ?? tripStartDate ?? "")),
   );
   // True once the Traveller edits the date by hand; a Stop change then leaves it alone.
-  const [dateTouched, setDateTouched] = React.useState(Boolean(item?.date ?? proposed?.date ?? defaultDate));
-  const [startTime, setStartTime] = React.useState(item?.startTime ?? proposed?.startTime ?? "");
-  const [endTime, setEndTime] = React.useState(item?.endTime ?? proposed?.endTime ?? "");
+  const [dateTouched, setDateTouched] = React.useState(Boolean(item?.date ?? defaultDate));
+  const [startTime, setStartTime] = React.useState(item?.startTime ?? "");
+  const [endTime, setEndTime] = React.useState(item?.endTime ?? "");
   // CONTEXT.md "Slot time" (R3): the ticket's facts, under the "Ticket" disclosure.
   // refundable is boolean | null (Section S's column: null = not known).
-  const [slotTime, setSlotTime] = React.useState(item?.slotTime ?? proposed?.slotTime ?? "");
+  const [slotTime, setSlotTime] = React.useState(item?.slotTime ?? "");
   const [arriveBy, setArriveBy] = React.useState(() => {
-    const v = item?.arriveByMinutes ?? proposed?.arriveByMinutes;
+    const v = item?.arriveByMinutes;
     return v == null ? "" : String(v);
   });
-  const [refundable, setRefundable] = React.useState<boolean | null>(item?.refundable ?? proposed?.refundable ?? null);
+  const [refundable, setRefundable] = React.useState<boolean | null>(item?.refundable ?? null);
   const [ticketOpenAtStart] = React.useState(() => Boolean(slotTime || arriveBy || refundable !== null));
-  const [address, setAddress] = React.useState(item?.address ?? proposed?.address ?? "");
+  const [address, setAddress] = React.useState(item?.address ?? "");
   const [endAddress, setEndAddress] = React.useState(item?.endAddress ?? "");
   const [endPick, setEndPick] = React.useState<{ endPlaceId: string; endLat: number; endLng: number } | null>(null);
   const [link, setLink] = React.useState(item?.link ?? "");
@@ -598,10 +569,10 @@ function ItemForm({
   const [pick, setPick] = React.useState<ItemPick | null>(null);
   const pickToken = React.useRef(0);
   const filledByPick = React.useRef<{ hours: OpeningHours | null; link: string | null }>({ hours: null, link: null });
-  const [booking, setBooking] = React.useState(item?.booking ?? proposed?.booking ?? "");
-  const bookingField = useBookingStateField("ITEM", item ?? seedFromProposal(proposed), booking);
+  const [booking, setBooking] = React.useState(item?.booking ?? "");
+  const bookingField = useBookingStateField("ITEM", item, booking);
   const [nothingToAttach, setNothingToAttach] = React.useState(item?.nothingToAttach ?? false);
-  const [notes, setNotes] = React.useState(item?.notes ?? proposed?.notes ?? "");
+  const [notes, setNotes] = React.useState(item?.notes ?? "");
   const [hiddenFromShares, setHiddenFromShares] = React.useState(item?.hiddenFromShares ?? false);
   const [unplanned, setUnplanned] = React.useState(item?.unplanned ?? false);
   const offersUnplanned = !!item?.addedById && date !== "" && (todayISO === undefined || date <= todayISO);
@@ -629,7 +600,6 @@ function ItemForm({
   async function onPlacePick(p: PickedPlace) {
     const token = ++pickToken.current;
     setAddress(p.address ?? p.name);
-    if (onSubmitOverride) return;
     setPick({ placeId: p.placeId, lat: p.lat, lng: p.lng, ...(p.countryCode && { countryCode: p.countryCode }) });
     if (!isEstablishment(p)) return;
     const details = await venueDetailsForPick(tripId, p.placeId).catch(() => null);
@@ -661,9 +631,9 @@ function ItemForm({
   const [surpriseForIds, setSurpriseForIds] = React.useState<string[]>(initialSurpriseForIds);
   const surpriseChanged = surpriseForIds.join(",") !== initialSurpriseForIds.join(",");
 
-  // Inline cost fields: a saved single Cost, else a Proposal's Cost (Booking
-  // import), else empty — the rules are lib/money/cost-form-state.ts's (card 2.I).
-  const [costSeed] = React.useState(() => seedCostFormState(singleCost, proposed, defaultCurrency));
+  // Inline cost fields: a saved single Cost, else empty — the rules are
+  // lib/money/cost-form-state.ts's (card 2.I).
+  const [costSeed] = React.useState(() => seedCostFormState(singleCost, defaultCurrency));
   const cost = useCostFields(costSeed);
 
   useFormDirty({ title, category, stopId, date, startTime, endTime, slotTime, arriveBy, refundable, address, endAddress, link, booking, bookingState: bookingField.dirtyValues, notes, hiddenFromShares, unplanned, openingHours, tryList, surpriseForIds, cost: cost.dirtyValues });
@@ -706,14 +676,11 @@ function ItemForm({
     return input;
   }
 
-  useDraftReporter(onDraftChange, buildInput);
-
   const { errors, isPending, onSubmit } = useEntityForm({
     submit: async () => {
       const c = cost.payload();
       if (c.kind === "invalid") return fail(c.errors);
       const input = buildInput();
-      if (onSubmitOverride) return onSubmitOverride(input);
       return isEdit && item
         ? updateItem(item.id, {
             ...toPatch(input, ITEM_CLEARABLE),
@@ -772,7 +739,6 @@ function ItemForm({
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4 sm:grid sm:grid-cols-2 sm:gap-x-4">
-      {preview && <div data-testid="proposal-preview" className="sm:col-span-2">{preview}</div>}
       {/* Photo (CONTEXT.md "Item photo", spec §I) — first field; its own
           independent save via setItemPhoto/removeItemPhoto, same as
           Attachments below. Needs a real Item id, so create mode shows the
@@ -977,7 +943,7 @@ function ItemForm({
           }}
           onPick={(p) => {
             setEndAddress(p.address ?? p.name);
-            if (!onSubmitOverride) setEndPick({ endPlaceId: p.placeId, endLat: p.lat, endLng: p.lng });
+            setEndPick({ endPlaceId: p.placeId, endLat: p.lat, endLng: p.lng });
           }}
           rankNear={rankNear}
           placeholder="e.g. Westminster Bridge, London"
@@ -1037,21 +1003,13 @@ function ItemForm({
             />
           </Field>
 
-          {/* Opening hours (CONTEXT.md "Opening hours"). Fix round 1 (controller
-              ruling): hidden in Proposal mode (onSubmitOverride) — buildInput()
-              never carries openingHours (a Proposal has nowhere to store them),
-              so showing the editor there would silently drop anything typed into
-              it, and the Try list, for the same reason. */}
-          {!onSubmitOverride && (
-            <>
-              <div className="sm:col-span-2">
-                <OpeningHoursEditor value={openingHours} onChange={setOpeningHours} disabled={isPending} error={errors.openingHours?.[0]} />
-              </div>
-              <div className="sm:col-span-2">
-                <TryListEditor value={tryDraft} onChange={setTryDraft} pending={tryPending} onPendingChange={setTryPending} disabled={isPending} error={errors.tryList?.[0]} />
-              </div>
-            </>
-          )}
+          {/* Opening hours and Try list (CONTEXT.md "Opening hours", "Try list"). */}
+          <div className="sm:col-span-2">
+            <OpeningHoursEditor value={openingHours} onChange={setOpeningHours} disabled={isPending} error={errors.openingHours?.[0]} />
+          </div>
+          <div className="sm:col-span-2">
+            <TryListEditor value={tryDraft} onChange={setTryDraft} pending={tryPending} onPendingChange={setTryPending} disabled={isPending} error={errors.tryList?.[0]} />
+          </div>
 
           {/* Hide from shared links (CONTEXT.md "Share link") — the Item stays
               fully visible to every Traveller; this only affects what a share
@@ -1160,7 +1118,7 @@ function ItemForm({
           </Button>
         </DialogClose>
         <Button type="submit" variant="primary" loading={isPending} disabled={isPending || deleting}>
-          {onSubmitOverride ? "Confirm" : isEdit ? "Save changes" : "Add Item"}
+          {isEdit ? "Save changes" : "Add Item"}
         </Button>
       </DialogFooter>
       {confirmDialog}

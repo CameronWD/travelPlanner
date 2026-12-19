@@ -25,10 +25,6 @@ describe("revalidateTrip", () => {
     revalidateTrip("t1", "journal");
     expect(revalidatePathMock).toHaveBeenCalledWith("/trips/[tripId]/day", "page");
   });
-  it("reviews revalidates Home and the Reviews tab (spec 2026-10-17 R10)", () => {
-    revalidateTrip("t1", "reviews");
-    expect(revalidatePathMock.mock.calls).toEqual([["/trips/t1"], ["/trips/t1/reviews"]]);
-  });
   it("trip and travellers are layout-wide (NAV-02) and nothing else is", () => {
     revalidateTrip("t1", "plan", "travellers");
     expect(revalidatePathMock.mock.calls).toEqual([["/trips/t1", "layout"]]);
@@ -42,8 +38,8 @@ describe("revalidateTrip", () => {
     revalidateTrip("t3", "travellers");
     expect(scheduleMock.mock.calls).toEqual([["t1"], ["t2"], ["t3"]]);
   });
-  it("money, lists, journal and reviews writes schedule nothing", () => {
-    revalidateTrip("t1", "money", "lists", "journal", "reviews");
+  it("money, lists and journal writes schedule nothing", () => {
+    revalidateTrip("t1", "money", "lists", "journal");
     expect(scheduleMock).not.toHaveBeenCalled();
   });
   it("account is root-layout-wide; the trips list is one path", () => {
@@ -62,7 +58,7 @@ describe("revalidateTrip", () => {
  * loaders (readPlan, getDays, readTripShell, …). "" is Home.
  */
 const PAGE_READS: Record<TripPage, readonly string[]> = {
-  "": ["trip", "stop", "item", "transport", "accommodation", "cost", "exchangeRate", "checklistItem", "reminder", "review", "finding", "hopMode", "flagDismissal", "snack", "snackVerdict"],
+  "": ["trip", "stop", "item", "transport", "accommodation", "cost", "exchangeRate", "checklistItem", "reminder", "hopMode", "flagDismissal", "snack", "snackVerdict"],
   "/plan": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate", "attachment", "note", "dayTitle", "reminder", "tripMember"],
   "/budget": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate"],
   "/calendar": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate", "dayTitle"],
@@ -73,7 +69,6 @@ const PAGE_READS: Record<TripPage, readonly string[]> = {
   "/files": ["attachment", "item", "stop", "transport", "accommodation", "snack"],
   "/snacks": ["snack", "snackVerdict", "attachment", "trip", "tripMember", "stop", "item", "accommodation"],
   "/settings": ["trip", "tripMember", "invite", "shareLink", "calendarFeed", "digest"],
-  "/reviews": ["review", "finding", "tripMember"],
 };
 
 describe("scope coverage", () => {

@@ -32,7 +32,7 @@ describe("OVERLAYS", () => {
 
   it("has unique ids", () => expect(new Set(OVERLAYS.map((o) => o.id)).size).toBe(OVERLAYS.length));
   // A changed count is a prompt to re-read the list, not a contract.
-  it("covers the 57 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(57));
+  it("covers the 53 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(53));
   it("drops the recipes whose surface is gone: What-if plans (hidden), Chapters and the trips list's Trip actions", () => {
     const ids = OVERLAYS.map((o) => o.id);
     for (const gone of ["fork-switcher", "new-variant", "promote-fork", "trip-actions", "chapters-menu", "chapter-add", "chapter-add-phone"]) expect(ids).not.toContain(gone);
@@ -42,9 +42,7 @@ describe("OVERLAYS", () => {
     expect(within.map((o) => o.id).sort()).toEqual(
       [
         "feedback-phone",
-        "feedback-reviews-phone",
         "stop-add-phone",
-        "import-booking-phone",
         "stop-menu-phone",
         "card-actions-menu-phone",
         "cost-add",
@@ -77,9 +75,8 @@ describe("OVERLAYS", () => {
         }
       }
   });
-  it("the never-click list matches a straight or curly apostrophe, and names the Reviews buttons", () => {
+  it("the never-click list matches a straight or curly apostrophe", () => {
     expect(isSubmitLabel("Nothing to attach")).toBe(true);
-    for (const l of ["Standard Review", "Deep Review", "Start Deep Review"]) expect(isSubmitLabel(l)).toBe(true);
     expect(normaliseApostrophes("\u2018a\u2019")).toBe("'a'");
   });
   it("every name parses", () => {
@@ -120,12 +117,10 @@ describe("recipes that differ by form", () => {
     ["traveller-menu", "traveller-menu-phone"],
     ["hop-mode", "hop-mode-phone"],
     ["stop-add", "stop-add-phone"],
-    ["import-booking", "import-booking-phone"],
     ["wishlist-add", "wishlist-add-phone"],
     ["add-from-globe", "add-from-globe-phone"],
     ["checklist-edit", "checklist-edit-phone"],
     ["feedback", "feedback-phone"],
-    ["feedback-reviews", "feedback-reviews-phone"],
     ["schedule-item", "schedule-item-phone"],
   ])("%s is desktop-only and %s is its phone pair", (desktop, phone) => {
     expect(byId(desktop).only).toBe("desktop");
@@ -159,7 +154,7 @@ describe("recipes repaired after batch 2 (unverified against the app)", () => {
     if (!("click" in step)) throw new Error(`${id} starts with no click`);
     return step.click;
   };
-  it.each(["stop-add-phone", "import-booking-phone"])("%s opens the phone Plan's Add to the plan sheet first", (id) =>
+  it.each(["stop-add-phone"])("%s opens the phone Plan's Add to the plan sheet first", (id) =>
     expect(firstClick(id)).toEqual({ role: "button", name: "Add to the plan", exact: true }));
   it.each(["hop-mode", "hop-mode-phone"])("%s matches a pill whose name leads with its own text", (id) =>
     expect((parseName(firstClick(id).name, {}) as RegExp).test("8 min walk. How this hop is travelled: Automatic")).toBe(true));

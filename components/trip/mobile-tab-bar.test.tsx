@@ -144,7 +144,7 @@ describe("MobileTabBar", () => {
       .map((el) => el.textContent)
       .filter((t) => t !== "Close");
     expect(rows).toEqual([
-      "Feedback", "Files", "Checklists", "Journal", "Snacks", "Plan", "Money", "Calendar", "Reviews", "Wishlist", "Activity", "Settings", "Help", "Share",
+      "Feedback", "Files", "Checklists", "Journal", "Snacks", "Plan", "Money", "Calendar", "Wishlist", "Activity", "Settings", "Help", "Share",
     ]);
   });
 
@@ -156,7 +156,7 @@ describe("MobileTabBar", () => {
       .map((el) => el.textContent)
       .filter((t) => t !== "Close");
     expect(rows).toEqual([
-      "Feedback", "Files", "Checklists", "Journal", "Snacks", "Plan", "Calendar", "Reviews", "Wishlist", "Activity", "Settings", "Help", "Share",
+      "Feedback", "Files", "Checklists", "Journal", "Snacks", "Plan", "Calendar", "Wishlist", "Activity", "Settings", "Help", "Share",
     ]);
   });
 
@@ -314,18 +314,17 @@ describe("MobileTabBar", () => {
     render(<MobileTabBar tripId="t1" phase={phase} />);
     await user.click(screen.getByRole("button", { name: "More" }));
     const rows = within(screen.getByRole("dialog")).getAllByRole("link").map((el) => el.textContent);
-    expect(rows).toEqual(["Calendar", "Reviews", "Wishlist", "Journal", "Snacks", "Checklists", "Files", "Activity", "Settings", "Help"]);
+    expect(rows).toEqual(["Calendar", "Wishlist", "Journal", "Snacks", "Checklists", "Files", "Activity", "Settings", "Help"]);
     expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   });
 
-  it("reaches all ten More-only routes from the sheet", async () => {
+  it("reaches all nine More-only routes from the sheet", async () => {
     const user = userEvent.setup();
     render(<MobileTabBar tripId="t1" />);
     await user.click(screen.getByRole("button", { name: "More" }));
 
     const expected = [
       ["Calendar", "/trips/t1/calendar"],
-      ["Reviews", "/trips/t1/reviews"],
       ["Wishlist", "/trips/t1/wishlist"],
       ["Journal", "/trips/t1/journal"],
       ["Snacks", "/trips/t1/snacks"],

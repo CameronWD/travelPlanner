@@ -22,7 +22,6 @@ import type { NoteView } from "./note-thread";
 import { VoteControl, type VoteView } from "./vote-control";
 import type { AttachmentView } from "./attachment-list";
 import { CardActionCluster } from "./card-action-cluster";
-import { highlightAttrs } from "./card-highlight";
 import { ItemPhotoThumb } from "./item-photo-thumb";
 import { Badge } from "@/components/ui/badge";
 import { BookingStateBadge } from "./booking-state-badge";
@@ -61,8 +60,6 @@ export interface ItemCardProps {
    * identity is the CategoryPill's hue.
    */
   tone?: "white" | "sun";
-  /** Booking import: field keys to mark as uncertain (components/trip/card-highlight.ts). */
-  highlight?: readonly string[];
   // Inside a sheet titled with the idea: no frame, and the title is not said twice.
   bare?: boolean;
 }
@@ -87,7 +84,6 @@ export function ItemCard({
   currentUserId,
   attachments,
   tone = "white",
-  highlight,
   bare = false,
 }: ItemCardProps) {
   const hasTime = Boolean(item.startTime);
@@ -119,7 +115,7 @@ export function ItemCard({
       <div className="flex items-start justify-between gap-3">
         {wishlist ? (
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 pt-1.5">
-            <span {...highlightAttrs(highlight, "category", "inline-flex")}>
+            <span className="inline-flex">
               <CategoryPill category={item.category as Category} size="sm" />
             </span>
             <BookingStateBadge state={item.bookingState} bookBy={item.bookBy} />
@@ -128,7 +124,7 @@ export function ItemCard({
           </div>
         ) : (
           <div className="min-w-0 flex-1">
-            <h4 {...highlightAttrs(highlight, "title", "truncate font-display text-body font-extrabold leading-tight text-foreground")}>
+            <h4 className="truncate font-display text-body font-extrabold leading-tight text-foreground">
               {item.title}
             </h4>
             {item.stopName && (
@@ -197,7 +193,7 @@ export function ItemCard({
           {item.photoUrl && <ItemPhotoThumb src={item.photoUrl} alt={item.title} />}
           <div className="min-w-0 flex-1">
             {!bare && (
-              <h4 {...highlightAttrs(highlight, "title", "break-words font-display text-title font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-section")}>
+              <h4 className="break-words font-display text-title font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-section">
                 {item.title}
               </h4>
             )}
@@ -211,7 +207,7 @@ export function ItemCard({
             )}
             {(item.slotTime || item.refundable === false) && (
               <p className="mt-1 flex flex-wrap gap-x-2 text-meta font-semibold text-muted-foreground">
-                <SlotFacts item={item} highlight={highlight} />
+                <SlotFacts item={item} />
               </p>
             )}
           </div>
@@ -221,17 +217,17 @@ export function ItemCard({
       {/* Category pill + time row (scheduled mode only) */}
       {mode === "scheduled" && (
         <div className="flex flex-wrap items-center gap-2">
-          <span {...highlightAttrs(highlight, "category", "inline-flex")}>
+          <span className="inline-flex">
             <CategoryPill category={item.category as Category} size="sm" />
           </span>
 
           {timeLabel && (
-            <span {...highlightAttrs(highlight, "startTime", "flex items-center gap-1 text-meta text-muted-foreground")}>
+            <span className="flex items-center gap-1 text-meta text-muted-foreground">
               <Clock className="size-3 shrink-0" aria-hidden="true" />
               {timeLabel}
             </span>
           )}
-          <SlotFacts item={item} highlight={highlight} />
+          <SlotFacts item={item} />
           <OpeningHoursLine hours={item.openingHours} dateISO={item.date} />
           <BookingStateBadge state={item.bookingState} bookBy={item.bookBy} />
         </div>
@@ -242,7 +238,7 @@ export function ItemCard({
         <div className="flex flex-wrap items-center gap-3 text-meta font-semibold text-muted-foreground">
           {item.address && (
             <span className="flex items-center gap-1">
-              <span {...highlightAttrs(highlight, "address", cn(!expanded && "truncate max-w-[18ch]"))}>{item.address}</span>
+              <span className={cn(!expanded && "truncate max-w-[18ch]") || undefined}>{item.address}</span>
               <MapLink lat={item.lat} lng={item.lng} address={item.address} label={item.title} placeId={item.placeId} className="text-muted-foreground" />
             </span>
           )}
@@ -259,7 +255,7 @@ export function ItemCard({
             </a>
           )}
           {item.booking && (
-            <span {...highlightAttrs(highlight, "booking", "flex items-center gap-1 font-mono")}>
+            <span className="flex items-center gap-1 font-mono">
               <Hash className="size-3 shrink-0" aria-hidden="true" />
               {item.booking}
             </span>

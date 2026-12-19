@@ -81,7 +81,3 @@ export function actionLabel(action: UsageAction, detail: UsageDetail | null): st
       return "Opened a Share link";
   }
 }
-
-export function formatMicroUsd(micro: number): string {
-  return `US$${(micro / 1_000_000).toFixed(2)}`;
-}
