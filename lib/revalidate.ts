@@ -10,11 +10,11 @@ import { scheduleTravelTimes } from "@/lib/travel-times/schedule";
  * Layout-wide only for `trip` and `travellers` (NAV-02): they change the
  * shell (name, cover, dials, who's going). Everything else names its pages.
  */
-export type TripScope = "plan" | "money" | "lists" | "journal" | "snacks" | "travellers" | "trip" | "reviews";
+export type TripScope = "plan" | "money" | "lists" | "journal" | "snacks" | "travellers" | "trip";
 
 export type TripPage =
   | "" | "/plan" | "/budget" | "/calendar"
-  | "/day" | "/journal" | "/checklists" | "/wishlist" | "/files" | "/settings" | "/reviews" | "/snacks";
+  | "/day" | "/journal" | "/checklists" | "/wishlist" | "/files" | "/settings" | "/snacks";
 
 /**
  * "/day" stands for every day page. The route pattern matches no cached
@@ -31,8 +31,6 @@ export const SCOPE_PAGES: Record<TripScope, readonly TripPage[] | "layout"> = {
   snacks: ["", "/day", "/snacks", "/files"],
   travellers: "layout",
   trip: "layout",
-  // Spec 2026-10-17 R10: Findings change state on the Reviews tab; Home shows "N open from the <date> review".
-  reviews: ["", "/reviews"],
 };
 
 /** The tables each scope's writers write. Read by the coverage test. */
@@ -44,7 +42,6 @@ export const SCOPE_TABLES: Record<TripScope, readonly string[]> = {
   snacks: ["snack", "snackVerdict"],
   travellers: ["tripMember", "invite"],
   trip: ["trip", "shareLink", "calendarFeed", "digest"],
-  reviews: ["review", "finding"],
 };
 
 /** The writes that can change a hop: the plan, the Home base, or who is on the Trip (Surprise views). */

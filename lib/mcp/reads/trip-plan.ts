@@ -76,9 +76,7 @@ export async function loadTripPlanForMcp(tripId: string): Promise<McpTripPlan> {
  * no access check of its own (the caller has made one). `null` reads it as
  * a Share link does (ADR 0051/0072; lib/surprise.ts isSurprisedBy): every
  * live Surprise hidden, a hidden Stop keeping only its shell, a hidden
- * Item showing as its "Surprise" placeholder. The Review job
- * (lib/review/input.ts, spec 2026-10-17 R9) is that caller: it runs after
- * its own action checked access, with no session.
+ * Item showing as its "Surprise" placeholder.
  */
 export async function loadTripPlanView(tripId: string, viewerId: string | null): Promise<McpTripPlan> {
   const v = await loadSurpriseVisibility(tripId, viewerId);

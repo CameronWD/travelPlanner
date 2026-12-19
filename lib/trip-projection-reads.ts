@@ -26,9 +26,7 @@ const readProjection = cache(async (tripId: string): Promise<TripProjectionRead>
 
 /**
  * getTripProjection's read with no access check of its own: the caller has
- * made one. The Review job (lib/review/input.ts, spec 2026-10-17 R9) runs
- * after its action checked access, with no session, so it cannot call
- * getTripProjection.
+ * made one.
  */
 export async function loadTripProjection(tripId: string): Promise<TripProjectionRead> {
   const [trip, stops, transports] = await Promise.all([

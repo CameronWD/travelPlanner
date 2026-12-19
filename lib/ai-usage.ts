@@ -6,8 +6,7 @@ import { estimateCostMicroUsd, type AiTokenUsage } from "@/lib/ai-pricing";
 /**
  * AiUsage.outcome (spec 2026-10-14 "Spend"). `error`: the API call was made
  * (and billed), then the import failed on our side before Proposals were
- * built (BI-13). `timed_out`: a Review stopped at its time budget (spec
- * 2026-10-17 R11, lib/review/call.ts).
+ * built (BI-13). `timed_out`: a call stopped at its time budget.
  */
 type AiUsageOutcome = "ok" | "not_booking" | "unreadable" | "api_error" | "rate_limited" | "error" | "timed_out";
 
