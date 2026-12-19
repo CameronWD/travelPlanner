@@ -600,7 +600,6 @@ left room.
    | Places — Place Details (GetPlace, one cap) | 10,000 | 333 |
    | Places — Autocomplete ("Autocomplete Requests") | 10,000 | 333 |
    | Places — Text Search (IDs only — free) | unlimited | 1,000 (runaway cap) |
-   | Places — Nearby Search (SearchNearby) | 1,000 (Enterprise) | 33 |
    | Maps Static | 10,000 | 333 |
 
    Note on the Maps Static row: the console quota is one per-project pool shared
@@ -967,6 +966,32 @@ not possible without restoring the columns, so roll forward.
 Backups: a dump taken before the drop has the old column layout. As in §4p, the restore
 runbook's load is positional, so a pre-drop dump will not load into the post-drop tables
 without an explicit column list.
+
+## 4q-2. 2026-12-19 First cuts: Print, Search, What's around, one Weather card (`chore/cut-leaves`) — deploy order
+
+This branch carries no migration.
+
+`prisma/schema.prisma` on this branch no longer declares `Trip.whatsAroundEnabled` or the
+`NearbyCache` table, while the database still has them. That mismatch is intended: the code
+deploy leaves both in the database on purpose. The new build neither reads nor writes them,
+so either order between `main`, beta and a preview is safe.
+
+The column drop is a separate branch, `chore/cut-leaves-drop-columns`. It must not merge
+until both of these hold:
+
+1. `main` has been live on this branch's code for a few quiet days.
+2. Beta and every live preview also run the new code. They share the production database
+   (§4d) and do not migrate, and the old code selects `whatsAroundEnabled`, so it would fail
+   with P2022 once the column is gone.
+
+Before this branch is merged, re-date the Release note "Search, Print and What's around are
+gone, and the weather card is now one size on every screen." in `lib/release-notes.ts`, as
+§4q describes: set its `publishedAt` to the time of the merge, already in the past when the
+test suite runs and later than every other note's.
+
+Rolling back: reverting this branch's code is safe for the database, since nothing was
+migrated. Rolling code back after the drop migration has run is not possible without
+restoring the column and table, so roll forward.
 
 ## 4r. 2026-12-15 Share visits (`feat/share-visits`) — deploy order
 
