@@ -19,7 +19,6 @@ import {
   Pin,
   Plus,
   Route,
-  Search,
   Settings,
   Smartphone,
   Sparkles,
@@ -185,7 +184,6 @@ const SECTION_TILES: Record<string, { icon: LucideIcon; tone: keyof typeof TILE_
   money: { icon: Wallet, tone: "sun" },
   "getting-ready": { icon: ListChecks, tone: "teal" },
   together: { icon: Users, tone: "lilac" },
-  search: { icon: Search, tone: "teal" },
   away: { icon: Clock, tone: "sun" },
   journal: { icon: NotebookPen, tone: "lilac" },
   "something-off": { icon: CircleAlert, tone: "coral" },
@@ -1080,66 +1078,6 @@ export function HelpGuide({
                 Activity
               </Go>
               , which clears it as you read.
-            </p>
-          </Section>
-
-          <Section heading={Sub} section={sectionById("search")}>
-            <p>
-              Once a trip has a few weeks in it, scrolling to find one booking
-              gets old. There&rsquo;s one box that solves it, and it&rsquo;s
-              worth learning early: the{" "}
-              <strong className="font-semibold">Search or jump…</strong> box at
-              the top of the sidebar on a wide screen. On a narrower window
-              it&rsquo;s the magnifying glass under the Teepee mark on the left.
-              On a phone it&rsquo;s the magnifying glass at the top of a trip.
-              Away from a trip, it&rsquo;s on the{" "}
-              <strong className="font-semibold">You</strong> tab. From a
-              keyboard, <strong className="font-semibold">⌘K</strong>{" "}
-              opens it from anywhere (
-              <strong className="font-semibold">Ctrl+K</strong>{" "}
-              if you&rsquo;re on Windows).
-            </p>
-            <p>Start typing and it offers three kinds of answer:</p>
-            <ul className={`list-disc ${LIST_CLASS}`}>
-              <li>
-                <strong className="font-semibold">Go to</strong>: every screen
-                in this trip, so &ldquo;mon&rdquo; is enough to land on{" "}
-                <Go tripId={tripId} segment="budget">
-                  Money
-                </Go>
-                . Your other trips are in here too, marked{" "}
-                <strong className="font-semibold">Switch →</strong>, which is
-                the quickest way to cross from one trip to another.
-              </li>
-              <li>
-                <strong className="font-semibold">Do</strong>: a short list of
-                things rather than places: start a{" "}
-                <strong className="font-semibold">New trip</strong>, open your
-                Globe, or jump to adding a stop or an idea.
-              </li>
-              <li>
-                <strong className="font-semibold">Find</strong>: the actual
-                searching. It looks through this trip&rsquo;s places, the things
-                you&rsquo;ve planned to do, your flights and trains, and where
-                you&rsquo;re staying. Trains and flights also match on their
-                reference, so pasting a booking code finds the leg. Each result
-                takes you to where that thing lives.
-              </li>
-            </ul>
-            <p>
-              <strong className="font-semibold">Find</strong> needs a signal:
-              offline it says{" "}
-              <strong className="font-semibold">
-                Search needs a connection
-              </strong>
-              , though jumping between screens carries on working.
-            </p>
-            <p>
-              Prefer to browse than to search?{" "}
-              <strong className="font-semibold">All trips</strong>, in the trip
-              switcher, takes you back to{" "}
-              <SiteLink href="/trips">Your trips</SiteLink>. There&rsquo;s a
-              section on it near the top of this guide.
             </p>
           </Section>
 

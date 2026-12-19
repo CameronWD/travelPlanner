@@ -4,7 +4,6 @@ import { OPEN_FEEDBACK_EVENT } from "@/components/feedback/feedback-events";
 import { PhoneExtras } from "./phone-extras";
 
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: vi.fn() } }));
-vi.mock("@/components/shell/search-field", () => ({ SearchField: () => null }));
 
 describe("PhoneExtras", () => {
   it("has a Feedback row that opens Feedback", () => {

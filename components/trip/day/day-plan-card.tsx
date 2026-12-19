@@ -6,7 +6,6 @@ import { Timeline } from "@/components/trip/timeline";
 import { DayIdeasRows } from "@/components/trip/day/day-ideas-rows";
 import { NearbyWishlist } from "@/components/trip/nearby-wishlist";
 import { DayMapButton } from "@/components/trip/day/day-map-dialog";
-import { WhatsAroundSheet } from "@/components/trip/whats-around-sheet";
 import { SurpriseShell } from "@/components/plan/surprise-badge";
 import { DayFlagLines } from "@/components/trip/day/day-flags";
 import { WaitingUnplanned } from "@/components/unplanned/waiting-unplanned";
@@ -26,7 +25,6 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
   const whole = surprise?.whole === true;
   const dateLabel = formatDayLabel(data.date);
   const empty = !data.hasEntries && data.ideas.rows.length === 0;
-  const allowNearMe = data.phase === "travelling" && data.isToday;
   const restSurprise = surprise && !surprise.whole ? (
     <p data-slot="day-surprise-rest" className="text-body font-semibold text-muted-foreground">
       The rest of today is a surprise, planned by {surprise.plannedByName}.
@@ -35,16 +33,6 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
   const waiting = whole ? null : (
     <WaitingUnplanned date={data.date} serverItemIds={[...data.plan.timedItems, ...data.plan.untimedItems].map((entry) => entry.item.id)} anyTimeLabel={data.hasEntries && data.plan.untimedItems.length === 0} large className="w-full text-left" />
   );
-  const whatsAround = !whole && data.whatsAround.enabled && (data.whatsAround.starts.length > 0 || allowNearMe) ? (
-    <WhatsAroundSheet
-      tripId={data.tripId}
-      date={data.date}
-      dateLabel={dateLabel}
-      stopId={data.stop?.id ?? null}
-      startPoints={data.whatsAround.starts}
-      allowNearMe={allowNearMe}
-    />
-  ) : null;
   return (
     <section
       aria-labelledby={`day-plan-heading-${size}`}
@@ -115,7 +103,6 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
           {restSurprise}
         </div>
       )}
-      {whatsAround ? <div className={empty ? "flex justify-center" : undefined}>{whatsAround}</div> : null}
     </section>
   );
 }

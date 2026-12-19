@@ -32,7 +32,7 @@ describe("OVERLAYS", () => {
 
   it("has unique ids", () => expect(new Set(OVERLAYS.map((o) => o.id)).size).toBe(OVERLAYS.length));
   // A changed count is a prompt to re-read the list, not a contract.
-  it("covers the 58 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(58));
+  it("covers the 57 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(57));
   it("drops the recipes whose surface is gone: What-if plans (hidden), Chapters and the trips list's Trip actions", () => {
     const ids = OVERLAYS.map((o) => o.id);
     for (const gone of ["fork-switcher", "new-variant", "promote-fork", "trip-actions", "chapters-menu", "chapter-add", "chapter-add-phone"]) expect(ids).not.toContain(gone);
@@ -104,17 +104,6 @@ describe("OVERLAYS", () => {
       { clickInCard: { heading: "Packing", role: "button", name: "Save as template", exact: true } },
     ]);
   });
-});
-
-describe("command-palette recipe", () => {
-  const recipe = () => OVERLAYS.find((o) => o.id === "command-palette")!;
-  it("clicks the phone header's Search button, by its exact name", () => {
-    const step = recipe().steps[0];
-    if (!("click" in step)) throw new Error("expected a click step");
-    expect(step.click).toEqual({ role: "button", name: "Search", exact: true });
-  });
-  it("is phone-only: from 1280px the sidebar's inline search field replaces the dialog", () =>
-    expect(recipe().only).toBe("phone"));
 });
 
 describe("day add recipes", () => {

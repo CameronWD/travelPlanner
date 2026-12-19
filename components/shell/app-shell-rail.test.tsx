@@ -25,8 +25,7 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- strip Radix-only props before they reach the DOM
   DropdownMenuItem: ({ children, asChild: _a, onSelect: _o, ...props }: React.HTMLAttributes<HTMLDivElement> & { children?: React.ReactNode; asChild?: boolean; onSelect?: unknown }) => <div {...props}>{children}</div>,
 }));
-vi.mock("@/components/shell/search-field", () => ({ SearchField: () => null }));
-vi.mock("@/components/shell/dock-extras", () => ({ DockSearchButton: () => null, DockAccountMenu: () => null, DockFeedbackButton: () => null }));
+vi.mock("@/components/shell/dock-extras", () => ({ DockAccountMenu: () => null, DockFeedbackButton: () => null }));
 
 import { AppShellRail } from "./app-shell-rail";
 import { RailTripProvider, RailTripPublisher } from "./rail-trip";

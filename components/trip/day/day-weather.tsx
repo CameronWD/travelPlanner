@@ -12,27 +12,20 @@ export async function DayWeather({
   input,
   dateISO,
   today,
-  placeName,
-  size,
 }: {
   input: { lat: number; lng: number; timezone: string };
   dateISO: string;
   today: string;
-  placeName: string;
-  size: "regular" | "compact";
 }) {
-  const v = await getDayWeatherView({ ...input, dateISO, today, placeName });
+  const v = await getDayWeatherView({ ...input, dateISO, today });
   return (
     <WeatherCard
-      size={size}
-      dateLabel={v.dateLabel}
-      placeName={v.placeName}
       theme={v.theme}
       day={v.day}
       daylight={v.daylight}
       nowLocal={v.nowLocal}
       forecastOpensOn={v.forecastOpensOn}
-      clearOfCredit={size === "compact"}
+      clearOfCredit
     />
   );
 }

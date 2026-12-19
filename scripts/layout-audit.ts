@@ -21,7 +21,7 @@
  *      Phase is a COVERAGE GAP, never audited as if it were still in the old
  *      one.
  *   3. Builds the capture matrix (layout-audit/config.ts: deep, phase,
- *      empty, dark, print, overlay and loading sets) and runs it, one
+ *      empty, dark, overlay and loading sets) and runs it, one
  *      browser context per (device profile, theme, signed-in) group. Per
  *      capture: load the route and wait for it to settle (audit-browser.ts
  *      SETTLED_JS — not `networkidle`, see trap 2), apply the theme, reveal
@@ -79,7 +79,7 @@
  *   LAYOUT_AUDIT_AUTH_STATE   Playwright storageState JSON. Default
  *                             /tmp/auth.json. Created if missing.
  *   LAYOUT_AUDIT_SETS         Comma list of what to run: deep, phase, empty,
- *                             dark, print, overlay, loading, resize, cls,
+ *                             dark, overlay, loading, resize, cls,
  *                             switch, action.
  *                             Default: all but action. "action" writes to
  *                             the demo trip and undoes it, so it runs only
@@ -88,8 +88,8 @@
  *                             then runs just those.
  *   LAYOUT_AUDIT_PROFILES     Comma list of device profile ids (e.g.
  *                             "iphone17-pwa,1440"). Every capture set runs
- *                             on exactly these, instead of its own list;
- *                             /print keeps its A4 profile. Unset: each set
+ *                             on exactly these, instead of its own list.
+ *                             Unset: each set
  *                             uses its own profiles. An unknown id is an
  *                             error. Every browser context blocks the paid
  *                             hosts (Google Maps and fonts, Nominatim,

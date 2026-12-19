@@ -55,10 +55,10 @@ export function dayAdd(day: DayViewData, s: DaySlotShared) {
 }
 
 // Weather needs a located Stop; a gap day (no Stop) has none.
-function weather(day: DayViewData, size: "regular" | "compact") {
+function weather(day: DayViewData) {
   return day.weatherInput && day.stop ? (
-    <Suspense fallback={<WeatherCardSkeleton size={size} />}>
-      <DayWeather input={day.weatherInput} dateISO={day.date} today={day.today} placeName={day.stop.name} size={size} />
+    <Suspense fallback={<WeatherCardSkeleton />}>
+      <DayWeather input={day.weatherInput} dateISO={day.date} today={day.today} />
     </Suspense>
   ) : null;
 }
@@ -118,8 +118,8 @@ export function dayChrome(day: DayViewData, s: DaySlotShared) {
 }
 
 function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
-  const phoneWeather = weather(day, "compact");
-  const desktopWeather = weather(day, "regular");
+  const phoneWeather = weather(day);
+  const desktopWeather = weather(day);
   const phoneTonight = tonight(day, shared, "phone");
   const desktopTonight = tonight(day, shared, "desktop");
   const shown = day.date === shared.shownDate;

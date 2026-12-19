@@ -46,10 +46,9 @@ const userFindUniqueMock = vi.hoisted(() =>
 vi.mock("@/lib/guards", () => ({ requireUser: requireUserMock }));
 // PhoneExtras (Task 12, spec D4) pulls these in; stub them the same way
 // app/(app)/layout.test.tsx does, so this stays a server-component test of
-// AccountPage's own wiring, not of Search/sign-out internals (each has its
+// AccountPage's own wiring, not of sign-out internals (each has its
 // own tests).
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: vi.fn() } }));
-vi.mock("@/components/shell/search-field", () => ({ SearchField: () => null }));
 vi.mock("@/lib/reopened-requests", () => ({ reopenedByInvite: vi.fn().mockResolvedValue([]) }));
 vi.mock("@/lib/db", () => ({
   db: {
@@ -273,7 +272,7 @@ describe("AccountPage", () => {
   // Task 12, spec D4: phones lose the top bar on trips-level pages, so what
   // it used to carry moves onto this page instead.
   describe("PhoneExtras (Task 12, spec D4)", () => {
-    it("offers search, help, what's new and sign out for phones — no theme (dark mode is parked)", async () => {
+    it("offers help, what's new and sign out for phones — no theme (dark mode is parked)", async () => {
       const jsx = await AccountPage();
       render(jsx);
       const region = screen.getByRole("region", { name: "Phone shortcuts" });

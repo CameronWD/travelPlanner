@@ -285,7 +285,6 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     thingsToDo: day.thingsToDo,
     wishlistIdeas: day.ideasWishlist,
     nearby: day.nearby,
-    nearbyStarts: day.nearbyStarts,
     revealNudges,
     forExtras: { rows, day, costs, openDay, hiddenStopIds: v.hiddenStopIds },
   };
@@ -434,6 +433,6 @@ export function buildTonightCard(i: {
   };
 }
 
-export function buildDayWeatherInput(stop: { name: string; lat: number | null; lng: number | null; timezone: string | null } | null) {
-  return stop?.lat != null && stop.lng != null ? { lat: stop.lat, lng: stop.lng, timezone: stop.timezone ?? "UTC", placeName: stop.name } : null;
+export function buildDayWeatherInput(stop: { lat: number | null; lng: number | null; timezone: string | null } | null) {
+  return stop?.lat != null && stop.lng != null ? { lat: stop.lat, lng: stop.lng, timezone: stop.timezone ?? "UTC" } : null;
 }

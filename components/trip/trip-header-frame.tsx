@@ -16,9 +16,6 @@ import { cn } from "@/lib/cn";
  * Routes in PAGE_HEADER_ROUTES render PageHeader, which carries the h1, the
  * trip name as eyebrow, and the bell (TripHeaderTrailing)
  * — so it is hidden there at every width too.
- *
- * data-trip-header stays on this element: the print route hides it by that
- * hook.
  */
 export function TripHeaderFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

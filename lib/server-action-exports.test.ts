@@ -117,7 +117,6 @@ const ALLOWLIST: Record<string, string[]> = {
   "reminders.ts": ["addReminder", "deleteReminder", "updateReminder"],
   "review-permission.ts": ["listReviewPermissions", "setReviewPermission"],
   "reviews.ts": ["applyFinding", "dismissFinding", "startReview", "undoFinding"],
-  "search.ts": ["listMyTrips", "searchTrip"],
   "share.ts": ["createShareLink", "listShareLinks", "revokeShareLink", "rotateShareLink", "updateShareLink"],
   "snacks.ts": ["createSnack", "deleteSnack", "deleteVerdict", "saveVerdict", "updateSnack"],
   "stops.ts": [
@@ -156,7 +155,6 @@ const ALLOWLIST: Record<string, string[]> = {
     "restoreTrip",
     "setPackingListsOpen",
     "setTripHardEndDate",
-    "setWhatsAroundEnabled",
     "updateTrip",
   ],
   "share-visits.ts": ["listShareVisits"],
@@ -164,7 +162,6 @@ const ALLOWLIST: Record<string, string[]> = {
   "venue-details.ts": ["venueDetailsForPick"],
   "votes.ts": ["clearVote", "setVote"],
   "welcome.ts": ["markWelcomeSeen"],
-  "whats-around.ts": ["whatsAround"],
 };
 
 const ACTIONS_DIR = path.resolve(__dirname, "../server/actions");

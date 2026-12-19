@@ -97,8 +97,8 @@ describe("buildTonightCard", () => {
 
 describe("buildDayWeatherInput", () => {
   it("needs coordinates", () => {
-    expect(buildDayWeatherInput({ name: "Rome", lat: 41.9, lng: 12.5, timezone: "Europe/Rome" })).toEqual({ lat: 41.9, lng: 12.5, timezone: "Europe/Rome", placeName: "Rome" });
-    expect(buildDayWeatherInput({ name: "Rome", lat: null, lng: null, timezone: "Europe/Rome" })).toBeNull();
+    expect(buildDayWeatherInput({ lat: 41.9, lng: 12.5, timezone: "Europe/Rome" })).toEqual({ lat: 41.9, lng: 12.5, timezone: "Europe/Rome" });
+    expect(buildDayWeatherInput({ lat: null, lng: null, timezone: "Europe/Rome" })).toBeNull();
     expect(buildDayWeatherInput(null)).toBeNull();
   });
 });
@@ -114,7 +114,7 @@ const itemRow = (o: Partial<DayRows["items"][number]> & { id: string; date: stri
 
 function dayRows(): DayRows {
   return {
-    trip: { name: "Xmas", startDate: "2026-12-04", endDate: "2026-12-20", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, whatsAroundEnabled: false, roundTrip: true, homeLat: null, homeLng: null, drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80 },
+    trip: { name: "Xmas", startDate: "2026-12-04", endDate: "2026-12-20", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, roundTrip: true, homeLat: null, homeLng: null, drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80 },
     startDate: "2026-12-04",
     endDate: "2026-12-20",
     stops: [

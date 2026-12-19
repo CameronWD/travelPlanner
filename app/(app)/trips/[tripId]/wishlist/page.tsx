@@ -5,7 +5,6 @@ import { requireTripAccess } from "@/lib/guards";
 import { isAiConfigured } from "@/lib/ai";
 import { WishlistBoard } from "@/components/trip/wishlist-board";
 import { WishlistAddMenu } from "@/components/trip/wishlist-add-menu";
-import { AddItemFromUrl } from "@/components/trip/add-item-from-url";
 import { getUserGlobe } from "@/lib/globe";
 import { suggestMarkersForTrip } from "@/lib/globe-suggestions";
 import type { MarkerView } from "@/components/globe/types";
@@ -345,7 +344,6 @@ export default async function WishlistPage({
         mobileAction={<WishlistAddMenu {...addMenuProps} variant="round" />}
         trailing={<TripHeaderTrailing tripId={trip.id} slug={slug} />}
       />
-      <AddItemFromUrl tripId={trip.id} stops={trip.stops} tripStartDate={trip.startDate} homeCurrency={trip.homeCurrency} />
       <WishlistBoard
         tripId={trip.id}
         tripStartDate={trip.startDate}

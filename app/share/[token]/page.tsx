@@ -582,7 +582,6 @@ export default async function SharePage({
           timezone: currentStop.timezone,
           dateISO: clock.localDateISO,
           today: clock.localDateISO,
-          placeName: currentStop.name,
         }
       : null;
 
@@ -773,7 +772,7 @@ export default async function SharePage({
     tonight: place.kind === "home" ? null : (stayTonight?.name ?? null),
     todayLink,
     weather: weatherInput && (
-      <Suspense fallback={<WeatherCardSkeleton size="compact" />}>
+      <Suspense fallback={<WeatherCardSkeleton />}>
         <ShareWeather input={weatherInput} />
       </Suspense>
     ),

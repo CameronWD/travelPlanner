@@ -27,6 +27,16 @@ describe("usage labels", () => {
     expect(actionLabel("directions-back-tapped", null)).toBe("Tapped Directions back");
   });
 
+  it("keeps a label for every name a stored Usage record may carry", () => {
+    for (const screen of ["print", "summary", "reviews"] as const) {
+      expect(SCREEN_LABELS[screen]).toEqual(expect.any(String));
+      expect(SCREEN_LABELS[screen].length).toBeGreaterThan(0);
+    }
+    for (const action of ["search-opened", "booking-import-started", "review-started", "weather-detail-opened"] as const) {
+      expect(actionLabel(action, null).length).toBeGreaterThan(0);
+    }
+  });
+
   it("formats millionths of a dollar", () => {
     expect(formatMicroUsd(420_000)).toBe("US$0.42");
     expect(formatMicroUsd(0)).toBe("US$0.00");

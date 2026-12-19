@@ -755,22 +755,6 @@ export async function duplicateTrip(
 }
 
 // ---------------------------------------------------------------------------
-// setWhatsAroundEnabled
-// ---------------------------------------------------------------------------
-
-export type SetWhatsAroundEnabledResult = UpdateTripResult;
-
-export async function setWhatsAroundEnabled(tripId: string, enabled: boolean): Promise<SetWhatsAroundEnabledResult> {
-  await requireTripAccess(tripId);
-
-  await db.trip.update({ where: { id: tripId }, data: { whatsAroundEnabled: enabled } });
-
-  revalidateTrip(tripId, "trip");
-
-  return { success: true };
-}
-
-// ---------------------------------------------------------------------------
 // setPackingListsOpen
 // ---------------------------------------------------------------------------
 

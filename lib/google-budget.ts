@@ -3,7 +3,6 @@ export const GOOGLE_SHARE = 1;
 const GOOGLE_FREE_MONTHLY = {
   routes: 10_000,
   "venue-details": 1_000,
-  "nearby-search": 1_000,
   "venue-status": 5_000,
   "static-maps": 10_000,
 } as const;

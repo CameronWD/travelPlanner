@@ -25,7 +25,6 @@ import { DrivingEstimatesPanel } from "@/components/trip/settings/driving-estima
 import { DangerZone } from "@/components/trip/settings/danger-zone";
 import { DuplicateTripDialog } from "@/components/trip/duplicate-trip-dialog";
 import { PackingListsSwitch } from "@/components/trip/settings/packing-lists-switch";
-import { WhatsAroundSwitch } from "@/components/trip/settings/whats-around-switch";
 import { SavedForOffline } from "@/components/trip/settings/saved-for-offline";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { tripSlugFor } from "@/lib/trip-slug-read";
@@ -41,8 +40,8 @@ export const metadata: Metadata = { title: "Settings" };
  * right). Exported for tests.
  *
  * The DOM keeps the phone order (I-4): Details, Travellers, Sharing,
- * Calendar feed, Offline, Digest, More settings (What’s around,
- * Packing lists, Driving estimates), Danger zone. The two multi-card groups
+ * Calendar feed, Offline, Digest, More settings (Packing
+ * lists, Driving estimates), Danger zone. The two multi-card groups
  * are `contents` below lg (so every card is a direct one-column grid item)
  * and flex columns from lg.
  *
@@ -91,7 +90,6 @@ export default async function SettingsPage({
       roundTrip: true,
       drivingWindingFactor: true,
       drivingAvgSpeedKph: true,
-      whatsAroundEnabled: true,
       packingListsOpen: true,
       members: {
         select: {
@@ -272,15 +270,6 @@ export default async function SettingsPage({
               More settings
             </summary>
             <div className="mt-2 flex flex-col gap-3.5">
-              <Card>
-                <CardHeader className="p-5 pb-0">
-                  <CardTitle className="font-display text-body font-bold tracking-tight">What’s around</CardTitle>
-                </CardHeader>
-                <CardContent className="p-5 pt-3">
-                  <WhatsAroundSwitch tripId={tripId} enabled={trip.whatsAroundEnabled} />
-                </CardContent>
-              </Card>
-
               <Card>
                 <CardHeader className="p-5 pb-0">
                   <CardTitle className="font-display text-body font-bold tracking-tight">Packing lists</CardTitle>

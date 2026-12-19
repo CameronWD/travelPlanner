@@ -24,13 +24,6 @@ import { OnTripPath, OutsideTrip, TripBoundaryRailShell } from "./app-rail";
 import { ShellUserProvider } from "@/components/shell/shell-user";
 import { EMPTY_ADMIN_QUEUE } from "@/lib/admin-queue";
 
-// The sidebar's inline search imports the Search server actions, whose module
-// opens the database at import time — stub them (no Postgres in unit tests).
-vi.mock("@/server/actions/search", () => ({
-  searchTrip: vi.fn(async () => []),
-  listMyTrips: vi.fn(async () => []),
-}));
-
 const SHELL = {
   user: { id: "u1", name: "Alice", image: null, email: "a@example.com" },
   isAdmin: false,

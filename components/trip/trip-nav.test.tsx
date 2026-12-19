@@ -200,19 +200,6 @@ describe("TripNav", () => {
     expect(rail.className).not.toContain("3.5rem");
   });
 
-  // Controller ruling R1.
-  it("puts a search button under the mark that opens the full-screen palette", () => {
-    const spy = vi.spyOn(window, "dispatchEvent");
-    render(<TripNav tripId="t1" />);
-    const rail = screen.getByRole("navigation", { name: "Trip sections" });
-    const search = within(rail).getByRole("button", { name: "Search" });
-    // Directly after the mark link.
-    expect(search.previousElementSibling?.getAttribute("aria-label")).toBe("Teepee home");
-    search.click();
-    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ type: "teepee:open-palette" }));
-    spy.mockRestore();
-  });
-
   it("pins the signed-in Traveller's avatar menu to the bottom, keeping the trip items", () => {
     render(
       <ShellUserProvider

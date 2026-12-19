@@ -158,22 +158,6 @@ describe("HelpGuide", () => {
     expect(text).not.toContain("light and dark");
   });
 
-  it("documents Search, including that Find needs a signal", () => {
-    const { container } = render(<HelpGuide tripId="t1" />);
-    const body = container.querySelector("details#search")?.textContent ?? "";
-    expect(body).toContain("Search or jump");
-    expect(body).toContain("Go to");
-    expect(body).toContain("Find");
-    expect(body).toContain("connection");
-    expect(body).toContain("needs a signal");
-  });
-
-  it("never calls Search a command palette", () => {
-    // CONTEXT.md: "command palette" is the code name.
-    const { container } = render(<HelpGuide tripId="t1" />);
-    expect(container.textContent?.toLowerCase()).not.toContain("command palette");
-  });
-
   it("never calls the header's people 'member avatars'", () => {
     const { container } = render(<HelpGuide tripId="t1" />);
     const text = container.textContent ?? "";

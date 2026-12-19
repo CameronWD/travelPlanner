@@ -154,20 +154,19 @@ describe("Settings companion-column layout (LA-046)", () => {
       "Calendar feed",
       "Offline",
       "Digest",
-      "What’s around",
       "Packing lists",
       "Driving estimates",
       "Danger zone",
     ]);
   });
 
-  it("folds What’s around, Packing lists and Driving estimates into a closed More settings", async () => {
+  it("folds Packing lists and Driving estimates into a closed More settings", async () => {
     mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
     await renderSettings();
     const more = screen.getByText("More settings").closest("details")!;
     expect(more).not.toHaveAttribute("open");
     const inside = within(more).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(inside).toEqual(["What’s around", "Packing lists", "Driving estimates"]);
+    expect(inside).toEqual(["Packing lists", "Driving estimates"]);
     const sharing = document.querySelector("#sharing")!;
     const offline = document.querySelector("#offline")!;
     expect(offline.className).toContain("scroll-mt-20");
@@ -184,10 +183,10 @@ describe("Settings companion-column layout (LA-046)", () => {
       screen.getByRole("heading", { level: 3, name: title }).closest("[data-slot='settings-slot']")!;
     expect(cardOf("Trip details").className).toContain("lg:col-start-1");
     expect(cardOf("Driving estimates").className).toContain("lg:col-start-1");
-    expect(cardOf("What’s around")).toBe(cardOf("Offline"));
+    expect(cardOf("Packing lists")).toBe(cardOf("Offline"));
     expect(cardOf("Digest")).toBe(cardOf("Offline"));
     expect(cardOf("Calendar feed")).toBe(cardOf("Travellers"));
-    expect(cardOf("What’s around").className).toContain("lg:col-start-1");
+    expect(cardOf("Packing lists").className).toContain("lg:col-start-1");
     expect(cardOf("Travellers").className).toContain("lg:col-start-2");
     expect(cardOf("Danger zone").className).toContain("lg:col-start-2");
     // Column wrappers dissolve below lg so the one-column stack is DOM order.

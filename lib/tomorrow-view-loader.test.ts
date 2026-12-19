@@ -59,7 +59,7 @@ const accomRow = (o: Partial<DayRows["accommodations"][number]> & { id: string; 
 // Day 12 of 35 is 2026-12-17; tomorrow, day 13, is an ordinary Munich day.
 function dayRows(): DayRows {
   return {
-    trip: { name: "Europe", startDate: "2026-12-06", endDate: "2027-01-09", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, whatsAroundEnabled: false, roundTrip: true, homeLat: null, homeLng: null, drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80 },
+    trip: { name: "Europe", startDate: "2026-12-06", endDate: "2027-01-09", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, roundTrip: true, homeLat: null, homeLng: null, drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80 },
     startDate: "2026-12-06",
     endDate: "2027-01-09",
     stops: [
@@ -139,7 +139,7 @@ describe("loadTomorrowView", () => {
     expect(view.hasEntries).toBe(true);
     expect(Object.keys(view.editor.items)).toEqual(["i-museum"]);
     expect(view.editor.readFirst).toBe(true);
-    expect(view.dayWeatherInput).toMatchObject({ placeName: "Munich", timezone: "Europe/Berlin" });
+    expect(view.dayWeatherInput).toMatchObject({ timezone: "Europe/Berlin" });
     expect(view.hopsView).toMatchObject({ hops: expect.any(Array) });
   });
 

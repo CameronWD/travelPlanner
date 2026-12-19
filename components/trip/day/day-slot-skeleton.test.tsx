@@ -8,12 +8,12 @@ describe("DaySlotSkeleton", () => {
     const status = screen.getByRole("status", { name: "Loading day" });
     expect(status.children).toHaveLength(2);
   });
-  it("the weather shape leads on a phone and is taller from md", () => {
+  it("the weather shape leads on a phone and is the card's height at every width", () => {
     render(<DaySlotSkeleton />);
     const weather = screen.getByRole("status").children[1];
     expect(weather.className).toContain("order-first");
     expect(weather.className).toContain("h-[140px]");
-    expect(weather.className).toContain("md:h-[236px]");
+    expect(weather.className).not.toContain("md:h-");
   });
   it("the plan shape takes the larger radius from md", () => {
     render(<DaySlotSkeleton />);

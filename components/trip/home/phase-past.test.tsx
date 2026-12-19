@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // phase-past.tsx is a heavy async server component with DB calls.
 // We assert every plan-entity where-clause by mocking
-// db per-model methods directly (mirrors server/actions/search.test.ts and
+// db per-model methods directly (mirrors
 // the sibling phase-planning.test.tsx / phase-travelling.test.tsx).
 
 const {

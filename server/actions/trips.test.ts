@@ -230,7 +230,6 @@ import {
   restoreTrip,
   setTripHardEndDate,
   duplicateTrip,
-  setWhatsAroundEnabled,
   setPackingListsOpen,
   removeTripMember,
   leaveTrip,
@@ -1986,37 +1985,6 @@ describe("duplicateTrip — admin override", () => {
 
     await expect(duplicateTrip("someone_elses", "x")).rejects.toThrow("NEXT_NOT_FOUND");
     expect(tripCreateMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("setWhatsAroundEnabled", () => {
-  it("is access-checked before the write", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    await setWhatsAroundEnabled(TRIP_ID, true);
-
-    expect(requireTripAccessMock).toHaveBeenCalledWith(TRIP_ID);
-    expectAccessCheckedBeforeWrite(requireTripAccessMock, tripUpdateMock);
-  });
-
-  it("sets the flag, revalidates the trip, and records no Activity", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    const result = await setWhatsAroundEnabled(TRIP_ID, true);
-
-    expect(result).toEqual({ success: true });
-    expect(tripUpdateMock).toHaveBeenCalledWith({ where: { id: TRIP_ID }, data: { whatsAroundEnabled: true } });
-    expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "trip");
-    expect(recordActivityMock).not.toHaveBeenCalled();
-  });
-
-  it("clears the flag", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    await setWhatsAroundEnabled(TRIP_ID, false);
-
-    expect(tripUpdateMock).toHaveBeenCalledWith({ where: { id: TRIP_ID }, data: { whatsAroundEnabled: false } });
-    expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "trip");
   });
 });
 

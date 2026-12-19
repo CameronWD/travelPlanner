@@ -11,7 +11,6 @@ export interface ShareWeatherInput {
   timezone: string;
   dateISO: string;
   today: string;
-  placeName: string;
 }
 
 export async function ShareWeather({ input }: { input: ShareWeatherInput }) {
@@ -23,9 +22,6 @@ export async function ShareWeather({ input }: { input: ShareWeatherInput }) {
   }
   return (
     <WeatherCard
-      size="compact"
-      dateLabel={v.dateLabel}
-      placeName={v.placeName}
       theme={v.theme}
       day={v.day}
       daylight={v.daylight}

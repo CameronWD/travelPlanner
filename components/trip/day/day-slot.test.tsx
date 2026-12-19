@@ -11,7 +11,7 @@ vi.mock("@/components/trip/day/day-header", () => ({ DayHeader: () => null }));
 vi.mock("@/components/trip/day/day-title-inline", () => ({ DayTitleInline: () => null }));
 vi.mock("@/components/trip/day/journal-card", () => ({ JournalCard: () => <section data-journal /> }));
 vi.mock("@/components/trip/day/snacks-card", () => ({ SnacksCard: () => <section data-snacks /> }));
-vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: () => null }));
+vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: (p: Record<string, unknown>) => <section aria-label="Weather" data-props={Object.keys(p).sort().join(",")} /> }));
 vi.mock("@/components/day/day-add-menu", () => ({ DayAddMenu: ({ label, variant, placement }: { label: string; variant: string; placement?: string }) => <button data-variant={variant} data-placement={placement}>{label}</button> }));
 vi.mock("@/components/trip/day/day-plan-card", () => ({
   DayPlanCard: ({ size }: { size: string }) => <div data-testid="plan-card" data-size={size} />,
@@ -87,6 +87,18 @@ describe("DayBody Tonight placement", () => {
     expect(phone.closest("[data-day-side]")).not.toBeNull();
     const plan = document.querySelector('[data-testid="plan-card"][data-size="phone"]')!;
     expect(plan.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("DayBody Weather card", () => {
+  it("shows the same Weather card on a wide screen as on a phone", () => {
+    renderDay(day({ weatherInput: { lat: 45.7, lng: 4.8, timezone: "Europe/Paris" }, today: "2026-12-04" } as Partial<DayViewData>));
+    const cards = screen.getAllByRole("region", { name: "Weather", hidden: true });
+    const phone = cards.find((c) => c.parentElement!.classList.contains("md:hidden"))!;
+    const wide = document.querySelector("[data-day-side] .hidden.md\\:block section[aria-label='Weather']")!;
+    expect(wide).not.toBeNull();
+    expect(wide.getAttribute("data-props")).toBe(phone.getAttribute("data-props"));
+    for (const c of cards) expect(c.getAttribute("data-props")).not.toContain("size");
   });
 });
 

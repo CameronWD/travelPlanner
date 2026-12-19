@@ -1000,7 +1000,7 @@ describe("getDays — Snacks on the day", () => {
 });
 
 describe("getDayWeatherView", () => {
-  const base = { lat: STRASBOURG.lat, lng: STRASBOURG.lng, timezone: "Europe/Paris", placeName: "Strasbourg" };
+  const base = { lat: STRASBOURG.lat, lng: STRASBOURG.lng, timezone: "Europe/Paris" };
   const snow = {
     source: "forecast" as const, highC: 1, lowC: -3, code: 73, label: "Snow", precipProbMax: 60, gustsKph: 20,
     uvMax: 1, snowfallCm: 4, current: { tempC: -2, isDay: true }, fetchedAt: Date.now(), stale: false,
@@ -1014,8 +1014,6 @@ describe("getDayWeatherView", () => {
     expect(v?.day).toBe(snow);
     expect(v?.nowLocal).toMatch(/^\d{2}:\d{2}$/);
     expect(v?.forecastOpensOn).toBeNull();
-    expect(v?.dateLabel).toBe("Sat 12 Dec");
-    expect(v?.placeName).toBe("Strasbourg");
     expect(v?.daylight.sunrise).toMatch(/^0[78]:\d{2}$/);
     expect(v?.daylight.dayLengthMin).toBeGreaterThan(400);
   });

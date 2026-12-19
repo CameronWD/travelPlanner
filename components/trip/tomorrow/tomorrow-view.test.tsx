@@ -77,7 +77,7 @@ function fixture(over: Partial<TomorrowViewData> = {}): TomorrowViewData {
     stopName: "Strasbourg",
     dayTitle: null,
     holidays: [],
-    dayWeatherInput: { lat: 48.5, lng: 7.7, timezone: "Europe/Paris", placeName: "Strasbourg" },
+    dayWeatherInput: { lat: 48.5, lng: 7.7, timezone: "Europe/Paris" },
     firstUp: { kind: "departure", transportId: "tr1", time: "06:51", label: "Munich → Strasbourg" },
     transportCard: { id: "tr1", mode: "TRAIN", serviceNumber: null, fromLabel: "Munich", toLabel: "Strasbourg", depTimeLabel: "06:51", depZone: null, isTomorrow: true },
     stayCard: { id: "acc1", name: "Hotel", night: 1, of: 2, isCheckInDay: true, address: "1 Rue", checkInTime: "15:00", confirmation: null, directionsHref: null },
@@ -211,13 +211,13 @@ describe("TomorrowView", () => {
 
   it("streams tomorrow's weather for tomorrow's date", async () => {
     await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
-    expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-18", today: "2026-12-17", size: "compact" }), undefined);
+    expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-18", today: "2026-12-17" }), undefined);
   });
 
   it("carries nothing about a day that has not happened", async () => {
     const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     const text = root.textContent ?? "";
-    for (const absent of ["Now", "Next", "Journal", "Snacks", "Something unplanned", "What’s around", "What's around"]) {
+    for (const absent of ["Now", "Next", "Journal", "Snacks", "Something unplanned"]) {
       expect(text).not.toMatch(new RegExp(`\\b${absent}\\b`));
     }
     expect(root.querySelector('[data-testid="now-next"], [data-testid="todays-journal"], [data-testid="quick-actions"]')).toBeNull();

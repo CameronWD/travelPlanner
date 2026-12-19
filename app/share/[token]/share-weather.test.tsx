@@ -9,26 +9,26 @@ vi.mock("@/lib/day-weather-view", () => ({
   },
 }));
 vi.mock("@/components/weather/WeatherCard", () => ({
-  WeatherCard: (p: { size: string; placeName: string; clearOfCredit?: boolean }) => <i data-testid="wx" data-size={p.size} data-place={p.placeName} data-clear={String(p.clearOfCredit)} />,
+  WeatherCard: (p: { clearOfCredit?: boolean }) => <i data-testid="wx" data-clear={String(p.clearOfCredit)} />,
 }));
 import { ShareWeather } from "./share-weather";
 
-const input = { lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", dateISO: "2026-12-12", today: "2026-12-12", placeName: "Munich" };
+const input = { lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", dateISO: "2026-12-12", today: "2026-12-12" };
 
 describe("ShareWeather", () => {
   beforeEach(() => {
     loader.calls.length = 0;
   });
 
-  it("renders the compact Weather card for the Stop", async () => {
-    loader.impl = async () => ({ theme: {}, day: null, daylight: {}, nowLocal: null, forecastOpensOn: null, dateLabel: "Sat 12 Dec", placeName: "Munich" });
+  it("renders the Weather card for the Stop", async () => {
+    loader.impl = async () => ({ theme: {}, day: null, daylight: {}, nowLocal: null, forecastOpensOn: null });
     const { getByTestId } = render(await ShareWeather({ input }));
     expect(loader.calls).toEqual([input]);
-    expect(getByTestId("wx").dataset).toMatchObject({ size: "compact", place: "Munich", clear: "true" });
+    expect(getByTestId("wx").dataset).toMatchObject({ clear: "true" });
   });
 
   it("does not open: no button around the card", async () => {
-    loader.impl = async () => ({ theme: {}, day: null, daylight: {}, nowLocal: null, forecastOpensOn: null, dateLabel: "Sat 12 Dec", placeName: "Munich" });
+    loader.impl = async () => ({ theme: {}, day: null, daylight: {}, nowLocal: null, forecastOpensOn: null });
     const { container } = render(await ShareWeather({ input }));
     expect(container.querySelector("button")).toBeNull();
     expect(container.querySelector("[aria-expanded]")).toBeNull();

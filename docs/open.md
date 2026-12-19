@@ -18,7 +18,6 @@ Paths marked A: are under `docs/archive/`.
 - **Check-in** "Check-in" shows on every night of a stay, not only the first.
 - **Trip header** On the phone Home the Trip header (name, dates, avatars, Share, bell) takes about 250px before the day line.
 - **Row tap at 640px** Rows open the edit form at 640px and up (phone landscape).
-- **What's around in transit** "What's around" while in transit creates a dated Item with no Stop.
 - **Open today zone** "Open today" uses the saved copy's zone, so a copy rendered in Bali and read in Europe shows Bali's today.
 - **Day view focus** Focus drops to the page on every Day view day change (header arrows, chips and strip arrows), because the page remounts.
 - **Day map back and offline** The phone back gesture leaves the Day view instead of closing the Day map; offline, Home's Day map link opens the Day view without the map.

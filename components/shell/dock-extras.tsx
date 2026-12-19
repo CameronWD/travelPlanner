@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquarePlus, Search } from "lucide-react";
+import { MessageSquarePlus } from "lucide-react";
 import { ResponsiveMenu, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { openFeedback } from "@/components/feedback/feedback-events";
 import { AdminQueueDot } from "@/components/shell/admin-queue-dot";
@@ -8,24 +8,6 @@ import { hasAdminQueue, withAdminQueueName } from "@/lib/admin-queue";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { AccountMenuContent } from "@/components/shell/account-menu";
 import { useShellUser } from "@/components/shell/shell-user";
-
-/**
- * The Dock's search (768–1279px): there is no room for a field, so an icon
- * button opens the existing full-screen command palette — the same
- * `teepee:open-palette` event CommandPaletteTrigger dispatches.
- */
-export function DockSearchButton() {
-  return (
-    <button
-      type="button"
-      aria-label="Search"
-      onClick={() => window.dispatchEvent(new Event("teepee:open-palette"))}
-      className="mb-1.5 grid size-11 place-items-center rounded-md border-2 border-border bg-card text-foreground hover:shadow-hard-1"
-    >
-      <Search className="size-5" aria-hidden="true" />
-    </button>
-  );
-}
 
 export function DockFeedbackButton() {
   return (

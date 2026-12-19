@@ -25,7 +25,7 @@ describe("device profiles", () => {
 describe("parseSets", () => {
   it("unset or blank means every set but action", () => {
     expect(parseSets(undefined).has("resize")).toBe(true);
-    expect(parseSets(" ").size).toBe(10);
+    expect(parseSets(" ").size).toBe(9);
     expect(parseSets(undefined).has("action")).toBe(false);
     expect(parseSets(" ").has("action")).toBe(false);
   });
@@ -77,10 +77,10 @@ describe("buildCaptureMatrix", () => {
   const profilesOf = (set: string, label: string) => m.filter((c) => c.set === set && c.route.label === label).map((c) => c.profile);
   const PAIR = ["iphone17-pwa", "mbp14"];
 
-  it("deep: every route (on-screen /print included) at three phone and six desktop profiles, light", () => {
+  it("deep: every route at three phone and six desktop profiles, light", () => {
     expect(count("deep")).toBe(ROUTES.length * 9);
     expect(m.filter((c) => c.set === "deep").every((c) => c.theme === "light" && c.media === "screen")).toBe(true);
-    expect(profilesOf("deep", "print")).toEqual(["iphone12-pwa", "iphone17-pwa", "iphone17-browser", "768", "1024", "1280", "1440", "1920", "mbp14"]);
+    expect(profilesOf("deep", "plan")).toEqual(["iphone12-pwa", "iphone17-pwa", "iphone17-browser", "768", "1024", "1280", "1440", "1920", "mbp14"]);
   });
   it("the hidden What-if compare page is gone; Reviews, More and the check-in day are in", () => {
     const labels = ROUTES.map((r) => r.label);
@@ -93,19 +93,14 @@ describe("buildCaptureMatrix", () => {
     const m2 = buildCaptureMatrix({ overlays: [], phaseTripsAvailable: ["past"] });
     expect(m2.filter((c) => c.set === "phase").every((c) => c.trip === "past")).toBe(true);
   });
-  it("empty: trip routes minus print and the check-in day, at iphone17-pwa and mbp14", () => {
-    expect(count("empty")).toBe(tripRoutes.filter((r) => r.sub !== "/print" && r.label !== "day-checkin").length * 2);
+  it("empty: trip routes minus the check-in day, at iphone17-pwa and mbp14", () => {
+    expect(count("empty")).toBe(tripRoutes.filter((r) => r.label !== "day-checkin").length * 2);
     expect(profilesOf("empty", "plan")).toEqual(PAIR);
   });
-  it("dark: the deep set's routes (on-screen /print included) at iphone17-pwa and mbp14", () => {
+  it("dark: the deep set's routes at iphone17-pwa and mbp14", () => {
     expect(count("dark")).toBe(ROUTES.length * 2);
     expect(m.filter((c) => c.set === "dark").every((c) => c.theme === "dark" && c.media === "screen")).toBe(true);
-    expect(profilesOf("dark", "print")).toEqual(PAIR);
-  });
-  it("print: one A4 print capture", () => {
-    const p = m.filter((c) => c.set === "print");
-    expect(p).toHaveLength(1);
-    expect(p[0]).toMatchObject({ width: 794, media: "print", trip: "deep" });
+    expect(profilesOf("dark", "plan")).toEqual(PAIR);
   });
   it("overlay: 3 phone profiles + mbp14, filtered by `only`; keyboard variants for forms at the 3 phone profiles", () => {
     // stop-add 4 + 3 kbd, traveller-menu 4, mobile-more 3, rail-more 1, adjust-dates 1 (desktop-only form: no kbd)

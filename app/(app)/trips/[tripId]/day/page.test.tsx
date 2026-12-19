@@ -90,9 +90,9 @@ vi.mock("@/components/trip/day/day-ideas-rows", () => ({
 // DayWeather is an async Server Component (its own test below); here a
 // synchronous stand-in shows where it mounts.
 vi.mock("@/components/trip/day/day-weather", () => ({
-  DayWeather: (p: { size: string }) => {
+  DayWeather: (p: object) => {
     dayWeatherMock(p);
-    return <section aria-label="Weather" data-size={p.size} />;
+    return <section aria-label="Weather" />;
   },
 }));
 vi.mock("@/components/trip/journal-editor", () => ({
@@ -193,7 +193,6 @@ function fixture(over: Partial<DayViewData> = {}): DayViewData {
       eyebrow: "IDEAS FOR STRASBOURG",
     },
     nearby: [],
-    whatsAround: { enabled: false, starts: [] },
     tonight: { id: "acc1", name: "Hôtel Cour du Corbeau", nightOf: { night: 3, of: 4 }, checkOut: "2026-12-14", address: null, confirmation: null, checkInTime: null, checkOutTime: null, notes: null, lat: null, lng: null, attached: false },
     holidays: [],
     strip: { dates: [], line: { homeStart: null, homeEnd: null, segments: [] } },
@@ -300,9 +299,9 @@ describe("Day page", () => {
     expect(within(shownPanel(container)).getByText("Opens on the day")).toBeInTheDocument();
     expect(within(shownPanel(container)).queryByTestId("journal-editor")).toBeNull();
     expect(screen.queryByText("Weather by Open-Meteo")).toBeNull();
-    // Weather: compact on phone (above the plan), regular in the right column.
-    expect(screen.getAllByRole("region", { name: "Weather" }).map((s) => s.dataset.size)).toEqual(["compact", "regular"]);
-    expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-12", today: "2026-11-01", placeName: "Strasbourg" }));
+    // Weather: the one card, on phone (above the plan) and in the right column.
+    expect(screen.getAllByRole("region", { name: "Weather" })).toHaveLength(2);
+    expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-12", today: "2026-11-01" }));
     // Arrows link to the neighbouring days.
     expect(screen.getByRole("link", { name: "Previous day: Fri 11 Dec" })).toHaveAttribute("href", "/trips/t1/day/2026-12-11");
     expect(screen.getByRole("link", { name: "Next day: Sun 13 Dec" })).toHaveAttribute("href", "/trips/t1/day/2026-12-13");

@@ -10,10 +10,6 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => mockUseSearchParams(),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
-vi.mock("@/server/actions/search", () => ({
-  searchTrip: vi.fn(async () => []),
-  listMyTrips: vi.fn(async () => []),
-}));
 vi.mock("next/link", () => ({
   useLinkStatus: () => ({ pending: false }),
   default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children?: React.ReactNode }) => (
@@ -260,15 +256,9 @@ describe("Sidebar", () => {
     expect(within(findTripsRow()).queryByText("4")).toBeNull();
   });
 
-  it("hides the switcher slot when the user has 0 trips, and widens the gap under search", () => {
+  it("hides the switcher slot when the user has 0 trips", () => {
     renderSidebar({ trip: null, trips: [], switcher: <div data-testid="switcher" /> });
     expect(screen.queryByTestId("switcher")).toBeNull();
-    const scroller = screen.getByTestId("sidebar").querySelector("[data-rail-scroll]")!;
-    const combobox = within(screen.getByTestId("sidebar")).getByRole("combobox", { name: /search or jump/i });
-    let searchWrapper: HTMLElement | null = combobox;
-    while (searchWrapper && searchWrapper.parentElement !== scroller) searchWrapper = searchWrapper.parentElement;
-    expect(searchWrapper).not.toBeNull();
-    expect(searchWrapper!.className).toContain("mb-6");
   });
 
   it("outside a trip: no trip nav, the switcher reads Choose a trip, Trips lit on /trips", () => {
@@ -278,15 +268,6 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Choose a trip" }).getAttribute("href")).toBe("/trips");
     const tripsRow = navLinks().find((a) => a.getAttribute("href") === "/trips")!;
     expect(tripsRow.getAttribute("aria-current")).toBe("page");
-  });
-
-  it("renders the inline search field (a real input, no ⌘K keycap)", () => {
-    renderSidebar();
-    const aside = screen.getByTestId("sidebar");
-    const input = within(aside).getByRole("combobox", { name: /search or jump/i });
-    expect(input.tagName).toBe("INPUT");
-    expect(aside.querySelector("kbd")).toBeNull();
-    expect(within(aside).queryByText("⌘K")).not.toBeInTheDocument();
   });
 
   describe("footer", () => {

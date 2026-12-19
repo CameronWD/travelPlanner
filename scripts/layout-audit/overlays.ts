@@ -205,17 +205,6 @@ export const OVERLAYS: OverlayRecipe[] = [
     expect: { role: "dialog", name: "Account" },
   },
   {
-    id: "command-palette",
-    route: "",
-    tripScoped: true,
-    only: "phone",
-    form: true,
-    // The phone header's icon button. From 1280px the sidebar's inline
-    // search field (a combobox, not a dialog) replaces it.
-    steps: [{ click: { role: "button", name: "Search", exact: true } }],
-    expect: { role: "dialog", name: "Search" },
-  },
-  {
     id: "trip-switcher",
     route: "",
     tripScoped: true,

@@ -72,6 +72,5 @@ describe("isPageHeaderPath", () => {
     expect(isPageHeaderPath("/trips/t1/reviews")).toBe(true);
     expect(isPageHeaderPath("/trips/x/settings")).toBe(true);
     expect(isPageHeaderPath("/trips/x/summary")).toBe(true);
-    expect(isPageHeaderPath("/trips/x/print")).toBe(false);
   });
 });
