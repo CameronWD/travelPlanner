@@ -70,7 +70,7 @@ export async function revealDueSurprises(opts: { now?: Date } = {}): Promise<{ r
   let failed = 0;
   for (const d of due) {
     if (surpriseState(d.row, d.over, now) !== "revealed") continue;
-    // Contained per row, per row: one bad row must
+    // Contained per row: one bad row must
     // not leave every Surprise after it unrevealed until the next run.
     try {
       await reveal(d.row, d.kindOf, d.label, d.update, now);
