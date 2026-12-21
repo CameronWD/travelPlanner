@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { purgeExpiredDeletedTripsMock, purgeOldUsageMock, purgeOldShareVisitsMock, deleteManyMock, reportErrorMock } = vi.hoisted(() => ({
+const { revealDueSurprisesMock, purgeExpiredDeletedTripsMock, purgeOldUsageMock, purgeOldShareVisitsMock, deleteManyMock, reportErrorMock } = vi.hoisted(() => ({
+  revealDueSurprisesMock: vi.fn(),
   purgeExpiredDeletedTripsMock: vi.fn(),
   purgeOldUsageMock: vi.fn(),
   purgeOldShareVisitsMock: vi.fn(),
@@ -12,6 +13,7 @@ const { purgeExpiredDeletedTripsMock, purgeOldUsageMock, purgeOldShareVisitsMock
 vi.mock("@/lib/trip-purge", () => ({
   purgeExpiredDeletedTrips: purgeExpiredDeletedTripsMock,
 }));
+vi.mock("@/lib/surprise-sweep", () => ({ revealDueSurprises: revealDueSurprisesMock }));
 vi.mock("@/lib/usage/purge", () => ({ purgeOldUsage: purgeOldUsageMock }));
 vi.mock("@/lib/share-visits/purge", () => ({ purgeOldShareVisits: purgeOldShareVisitsMock }));
 vi.mock("@/lib/db", () => ({ db: { usageRecord: { deleteMany: deleteManyMock } } }));
@@ -23,6 +25,7 @@ const ORIGINAL_SECRET = process.env.CRON_SECRET;
 
 describe("GET /api/cron/purge-trips", () => {
   beforeEach(() => {
+    revealDueSurprisesMock.mockReset().mockResolvedValue({ revealed: 0, failed: 0 });
     purgeExpiredDeletedTripsMock.mockReset();
     purgeOldUsageMock.mockReset().mockResolvedValue(0);
     purgeOldShareVisitsMock.mockReset().mockResolvedValue(0);
@@ -53,7 +56,7 @@ describe("GET /api/cron/purge-trips", () => {
     });
     const res = await GET(req);
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ purged: 2, usagePurged: 3, shareVisitsPurged: 5 });
+    await expect(res.json()).resolves.toEqual({ purged: 2, usagePurged: 3, shareVisitsPurged: 5, surprisesRevealed: 0, surprisesFailed: 0 });
     expect(purgeExpiredDeletedTripsMock).toHaveBeenCalled();
   });
 
@@ -66,7 +69,7 @@ describe("GET /api/cron/purge-trips", () => {
     });
     const res = await GET(req);
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ purged: 1, usagePurged: null, shareVisitsPurged: 0 });
+    await expect(res.json()).resolves.toEqual({ purged: 1, usagePurged: null, shareVisitsPurged: 0, surprisesRevealed: 0, surprisesFailed: 0 });
     expect(reportErrorMock).toHaveBeenCalledWith(err, {
       route: "/api/cron/purge-trips",
       source: "server",
@@ -83,7 +86,7 @@ describe("GET /api/cron/purge-trips", () => {
     });
     const res = await GET(req);
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ purged: 0, usagePurged: 2, shareVisitsPurged: null });
+    await expect(res.json()).resolves.toEqual({ purged: 0, usagePurged: 2, shareVisitsPurged: null, surprisesRevealed: 0, surprisesFailed: 0 });
     expect(reportErrorMock).toHaveBeenCalledWith(err, {
       route: "/api/cron/purge-trips",
       source: "server",
@@ -113,6 +116,55 @@ describe("GET /api/cron/purge-trips", () => {
       route: "/api/cron/purge-trips",
       source: "server",
     });
+  });
+
+  it("reveals due Surprises on every authorised run", async () => {
+    purgeExpiredDeletedTripsMock.mockResolvedValue({ purged: [] });
+    revealDueSurprisesMock.mockResolvedValue({ revealed: 2, failed: 0 });
+    const req = new NextRequest("https://example.com/api/cron/purge-trips", {
+      headers: { authorization: "Bearer shh" },
+    });
+    const res = await GET(req);
+    expect(revealDueSurprisesMock).toHaveBeenCalledTimes(1);
+    expect(revealDueSurprisesMock).toHaveBeenCalledWith({ now: expect.any(Date) });
+    const body = await res.json();
+    expect(body.surprisesRevealed).toBe(2);
+    expect(body.surprisesFailed).toBe(0);
+  });
+
+  it("a reveal that throws does not stop the purge", async () => {
+    const err = new Error("sweep down");
+    revealDueSurprisesMock.mockRejectedValue(err);
+    purgeExpiredDeletedTripsMock.mockResolvedValue({ purged: ["a"] });
+    const req = new NextRequest("https://example.com/api/cron/purge-trips", {
+      headers: { authorization: "Bearer shh" },
+    });
+    const res = await GET(req);
+    expect(res.status).toBe(200);
+    expect(purgeExpiredDeletedTripsMock).toHaveBeenCalled();
+    expect(reportErrorMock).toHaveBeenCalledWith(err, {
+      route: "/api/cron/purge-trips",
+      source: "server",
+    });
+    const body = await res.json();
+    expect(body.surprisesRevealed).toBe(0);
+  });
+
+  it("a purge that throws still ran the reveal first", async () => {
+    purgeExpiredDeletedTripsMock.mockRejectedValue(new Error("db down"));
+    const req = new NextRequest("https://example.com/api/cron/purge-trips", {
+      headers: { authorization: "Bearer shh" },
+    });
+    const res = await GET(req);
+    expect(revealDueSurprisesMock).toHaveBeenCalled();
+    expect(res.status).toBe(500);
+  });
+
+  it("an unauthorised call reveals nothing", async () => {
+    const req = new NextRequest("https://example.com/api/cron/purge-trips");
+    const res = await GET(req);
+    expect(res.status).toBe(401);
+    expect(revealDueSurprisesMock).not.toHaveBeenCalled();
   });
 
   describe("purgeOldUsage cutoff", () => {
