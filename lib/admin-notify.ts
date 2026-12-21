@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { buildDigestPayload, sendPush, type SendPushResult } from "@/lib/push";
+import { buildPushPayload, sendPush, type SendPushResult } from "@/lib/push";
 
 /**
  * Notify the operator in-app. Operator notifications stay on web-push and
@@ -122,7 +122,7 @@ export async function notifyAdmins(
       return;
     }
 
-    const payload = buildDigestPayload({ title, body, url });
+    const payload = buildPushPayload({ title, body, url });
 
     const results = await Promise.allSettled(
       subscriptions.map(async (sub) => ({

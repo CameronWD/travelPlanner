@@ -40,18 +40,18 @@ if (!isPushConfigured()) {
 // Payload builder
 // ---------------------------------------------------------------------------
 
-export interface DigestPayloadOptions {
+export interface PushPayloadOptions {
   title: string;
   body: string;
   url: string;
 }
 
 /**
- * Pure JSON string builder for the Digest push payload.
- * Used by the cron route to construct what is sent to `sendPush`.
+ * Pure JSON string builder for the push payload.
+ * Constructs what is sent to `sendPush`.
  */
-export function buildDigestPayload(
-  opts: DigestPayloadOptions,
+export function buildPushPayload(
+  opts: PushPayloadOptions,
 ): string {
   return JSON.stringify({ title: opts.title, body: opts.body, url: opts.url });
 }
@@ -81,13 +81,13 @@ export interface SendPushOptions {
    * addresses/hostnames that vary per attempt (FCM round-robins DNS; admin
    * devices span different push services), the dedup signature does not
    * stay stable across attempts, so this does not self-limit. Ordinary
-   * push failures (Digest delivery, etc.) still report normally.
+   * push failures still report normally.
    */
   report?: boolean;
 }
 
 /**
- * Send the Digest push to a single subscription.
+ * Send a push to a single subscription.
  *
  * - If VAPID is not configured → returns `{ sent: false, skipped: true }` (no throw).
  * - If the subscription is stale (404/410) → returns `{ sent: false, gone: true }`.

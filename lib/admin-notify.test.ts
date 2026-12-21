@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * Tests for notifyAdmins (lib/admin-notify.ts).
  *
- * `sendPush` is a spy, but the real `buildDigestPayload` runs so the JSON
+ * `sendPush` is a spy, but the real `buildPushPayload` runs so the JSON
  * payload a Device would receive is asserted end to end. This must never
  * throw, regardless of what's missing — no admin, no Device, no VAPID
  * config, a rejecting query, a rejecting or stalling sendPush call —
