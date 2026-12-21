@@ -1025,6 +1025,32 @@ Rolling back: reverting this branch's code is safe for the database, since nothi
 migrated. Rolling code back after the drop migration has run is not possible without
 restoring the tables and the column, so roll forward.
 
+## 4q-4. 2026-12-21 Third cuts: the Digest (`chore/cut-digest`) — deploy order
+
+This branch carries no migration.
+
+`prisma/schema.prisma` on this branch no longer declares `DigestPreference`, `DigestDispatch`,
+`CronHeartbeat` or `PushSubscription.timezone`, while the database still has all of them. That
+mismatch is intended: the code deploy leaves them in the database on purpose. The new build
+neither reads nor writes them, so either order between `main`, beta and a preview is safe.
+
+Before this branch is merged, re-date the Release note "The Digest is gone" in
+`lib/release-notes.ts`, as §4q describes: set its `publishedAt` to the time of the merge,
+already in the past when the test suite runs and later than every other note's.
+
+Rolling back: reverting this branch's code is safe for the database, since nothing was
+migrated, until the held drop branch `chore/cut-digest-drop-columns` has run.
+
+That drop branch must not merge until all of these hold:
+
+1. `main` has been live on this branch's code for a few quiet days.
+2. Beta and every live preview also run the new code. They share the production database
+   (§4d) and do not migrate, and the old code reads these tables and the `timezone` column, so
+   it would fail once they are gone.
+3. The owner gives a fresh yes.
+
+After the deploy is live, `ANTHROPIC_API_KEY` can be removed from the Vercel project.
+
 ## 4r. 2026-12-15 Share visits (`feat/share-visits`) — deploy order
 
 This branch carries three migrations:

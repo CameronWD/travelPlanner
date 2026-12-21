@@ -355,7 +355,7 @@ The list on a Traveller's **Account** of the outside apps they have allowed to a
 _Avoid_: Tokens, API keys, integrations, authorised apps
 
 **Account**:
-The one surface that belongs to a **Traveller** rather than to a Trip, reached from the avatar menu. It exists because some things are true of a *person* across every Trip they are on — their **Device**s above all — and rendering those inside one Trip's Settings makes an account-wide fact look like a Trip-wide one, which is how a Device that had quietly stopped working stayed invisible. For an **Admin** it holds their **Device**s. Distinct from Trip **Settings**, which is where everything true of *one Trip* lives.
+The one surface that belongs to a **Traveller** rather than to a Trip, reached from the avatar menu. It exists because some things are true of a *person* across every Trip they are on — their **Profile photo** and **display name** above all — and rendering those inside one Trip's Settings makes an account-wide fact look like a Trip-wide one, which is how a Device that had quietly stopped working stayed invisible. For an **Admin** it holds their **Device**s. Distinct from Trip **Settings**, which is where everything true of *one Trip* lives.
 _Avoid_: Profile, preferences, user settings, my settings
 
 **Profile photo** and **display name**:
@@ -367,7 +367,7 @@ One browser, on one machine, that an **Admin** has granted permission to receive
 _Avoid_: Subscription (that is the calendar-feed word), endpoint, push token, browser, session, installation
 
 **Install nudge**:
-The card on the Trips page that tells a Traveller on a phone, in a browser tab rather than the installed app, how to put TEEPEE on their Home Screen — on Android by offering the install itself, on iPhone by giving the Share → Add to Home Screen steps. It is about *this browser*, so dismissing it is remembered by that browser alone, and the same steps live in the Help guide for anyone who dismissed it. Installing is what lets an iPhone become a **Device** at all. Distinct from the browser's own install dialog, which the nudge only triggers.
+The card on the Trips page that tells a Traveller on a phone, in a browser tab rather than the installed app, how to put TEEPEE on their Home Screen — on Android by offering the install itself, on iPhone by giving the Share → Add to Home Screen steps. It is about *this browser*, so dismissing it is remembered by that browser alone, and the same steps live in the Help guide for anyone who dismissed it. Installing is what lets an Admin's iPhone become a **Device** at all. Distinct from the browser's own install dialog, which the nudge only triggers.
 _Avoid_: banner, prompt (that is the browser's dialog), notification, PWA (say "installed" or "on your Home Screen" to a Traveller)
 
 **Reminder**:

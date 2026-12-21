@@ -63,7 +63,7 @@ export function buildUpcomingPayments(input: UpcomingPaymentsInput): UpcomingPay
   });
 }
 
-export function upcomingHomeMinor(
+function upcomingHomeMinor(
   cost: { costMinor: number; currency: string; rateToHome?: number | null },
   homeCurrency: string,
 ): number | null {

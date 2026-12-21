@@ -1000,7 +1000,7 @@ export function HelpGuide({
               <strong className="font-semibold">Reminders</strong> live here
               too, above the tabs: your own dated notes for the trip,
               &ldquo;print the insurance docs&rdquo; against 28 Nov, separate
-              from a Checklist item because they&rsquo;re said once rather
+              from a Checklist item because they&rsquo;re shown on their date rather
               than ticked off. <strong className="font-semibold">Add Reminder</strong>{" "}
               writes one, with an optional stop it&rsquo;s about. One due
               today or tomorrow also turns up in{" "}

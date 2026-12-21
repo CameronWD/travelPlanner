@@ -6,8 +6,7 @@
  * lib/usage/purge.ts and lib/share-visits/purge.ts for the Usage records and
  * Share visits past 180 days. The same run reveals Surprises that are over
  * (lib/surprise-sweep.ts), before the purge, so a failed purge never costs one.
- * See
- * .github/workflows/purge-trips-cron.yml for the schedule.
+ * See .github/workflows/purge-trips-cron.yml for the schedule.
  *
  * Auth is the same fail-closed CRON_SECRET gate as every other cron route —
  * see lib/cron-auth.ts.

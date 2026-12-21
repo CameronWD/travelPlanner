@@ -316,16 +316,13 @@ export const OVERLAYS: OverlayRecipe[] = [
     expect: { role: "dialog", name: "Add a stop" },
   },
   {
-    // Phones: the header's round + ("Add to the plan") opens a sheet of kinds.
+    // Phones: the Plan header's round + opens the add-a-Stop dialog directly.
     id: "stop-add-phone",
     route: "/plan",
     tripScoped: true,
     only: "phone",
     form: true,
-    steps: [
-      { click: { role: "button", name: "Add to the plan", exact: true } },
-      { click: { role: "button", name: "Add a stop", exact: true, within: "dialog" } },
-    ],
+    steps: [{ click: { role: "button", name: "Add a stop", exact: true } }],
     expect: { role: "dialog", name: "Add a stop" },
   },
   {
