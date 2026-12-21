@@ -1,7 +1,7 @@
 # 0050 — One Digest per person, timed by the Device they actually use
 
 ## Status
-Accepted (2026-09-20). Amends ADR 0047.
+Accepted (2026-09-20). Amends ADR 0047. Superseded by ADR 0088 (2026-12-21).
 
 ## Context
 

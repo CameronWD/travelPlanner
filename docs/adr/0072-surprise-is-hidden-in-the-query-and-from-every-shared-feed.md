@@ -1,7 +1,7 @@
 # 0072 — Surprise is hidden in the query, from every shared feed, and reveals itself only once it is over
 
 ## Status
-Accepted (2026-10-12)
+Accepted (2026-10-12). The reveal sweep runs in the daily purge job since ADR 0088.
 
 Amended 2026-10-15: the per-file readers guard is retired; `readPlan` (lib/plan-reads.ts) takes the viewer as a required argument, so a Plan reader cannot forget it.
 

@@ -1,7 +1,7 @@
 # 0048 — Devices are account-level and never silently dropped
 
 ## Status
-Accepted (2026-09-17)
+Accepted (2026-09-17). Narrowed by ADR 0088 (2026-12-21): only an Admin has Devices.
 
 ## Context
 

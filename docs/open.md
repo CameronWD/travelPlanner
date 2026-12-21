@@ -53,7 +53,6 @@ The MVP follow-ups SN-01..SN-11 and SN-13 were done on `feat/snacks-followups-ph
 - **createItem transactions** `createItem` writes the Item and its inline Cost in separate transactions (`server/actions/items.ts` ~200, ~243).
 - **Cost rate snapshot** Every Cost edit re-snapshots `rateToHome` even when the currency is unchanged (`server/actions/costs.ts` ~228).
 - **Uncaught rejections** `delete-stop-dialog`, `day-ideas-rows`, `schedule-item-dialog` and `make-it-fit` do not catch a rejected action; `applyTrim` runs `setStopNights` per Stop with no transaction.
-- **Digest toggle** `DigestPanel` says "Check it saved" after a rejected toggle but rolls its switch back and does not refresh (`components/trip/settings/digest-panel.tsx`).
 
 ## Auth and access
 
@@ -68,8 +67,6 @@ The MVP follow-ups SN-01..SN-11 and SN-13 were done on `feat/snacks-followups-ph
 - **TD-01** Major-version upgrades only (security patches are done): `motion` 14, ESLint 10, `vitest` 5, `typescript` 7, Prisma 8, jest-dom 7, happy-dom 21, jsdom 30, `dotenv` 18, `@anthropic-ai/sdk`; one major per branch. Re-run `npm outdated` first. A: `open-follow-ups.md`
 - **Daily Travel-time cron.** Refresh Trips crossing into the 90-day public-transport window and retry expired ERROR rows. Cam chose refresh-on-edit on 2026-11-06, so build only if wanted (`docs/specs/2026-10-30-google-maps.md` ~305, `docs/specs/2026-11-06-google-extras.md` ~227).
 - **Error re-notify.** An unresolved `ErrorReport` is not re-notified after N days (from the 2026-11-17 audit; unverified).
-- **Digest retries.** A zero-delivery send releases its claim and the backup run retries it; beyond that a failed Digest send is not retried (unverified).
-- **Early departures.** No Digest morning run before about 07:17 local in central Europe, so a pre-07:00 departure relies on the evening-before Digest.
 - **Booking import billing** Billing errors (non-401/403 4xx) show the generic message with no Admin push; each confirmed Proposal re-uploads the original file; closing the sheet mid-read drops the Proposals.
 - **Backups** The restore runbook has no whole-database procedure; R2 files have no backup; cron partial failures return 200.
 - **Error recording** `instrumentation.ts` filters Next's control-flow errors with `unstable_rethrow` from `next/navigation`; re-check on a Next upgrade, since a failed import there is swallowed and server errors would stop being recorded.
@@ -96,7 +93,7 @@ The MVP follow-ups SN-01..SN-11 and SN-13 were done on `feat/snacks-followups-ph
 From the Google maps and extras specs: a compliance refresh cron, Places phone / rating / photos, reordering a day by Route Matrix, severe-weather alerts, Place Photos covers (`docs/specs/2026-10-30-google-maps.md`, `docs/specs/2026-11-06-google-extras.md`, "Not in this work").
 
 - **Usage tracking** (Cam, 2026-11-18) To see what gets used before simplifying: first-party counts of sections opened and actions used per Traveller per day, a trend table on /admin, no third-party tracker. Check what is already recorded first.
-- **Mystery destination** (Cam, 2026-11-18) A Surprise that also hides the Stop's name and the Transport's destination; the map, weather, Calendar band, timezone, Digest and tickets would all need handling.
+- **Mystery destination** (Cam, 2026-11-18) A Surprise that also hides the Stop's name and the Transport's destination; the map, weather, Calendar band, timezone and tickets would all need handling.
 - **Flight delay alerts** (Cam, 2026-11-25) A push when a flight's time, gate or terminal changes or it is cancelled. Needs a real Flight number on a Transport, a flight-status provider (several have free tiers; limits unverified) and a scheduled check in the hours before departure. Not before January.
 - **Paying in a third currency** (2026-11-26) "You paid" can be the Cost's currency or the Home currency only; a euro Cost paid in pounds has to be entered in one of those.
 - **Part payments** (2026-11-26) A Cost has one paid amount and one paid date; a deposit and a balance are two Costs.

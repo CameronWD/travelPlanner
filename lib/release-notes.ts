@@ -27,6 +27,10 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    publishedAt: "2026-12-21T12:00:00Z",
+    text: "The Digest is gone: TEEPEE no longer sends anything to your phone. Reminders, payments due and what's waiting on you are on Home.",
+  },
+  {
     publishedAt: "2026-12-19T19:14:00Z",
     text: "Reviews, Booking import and suggested activities are gone. To have Claude check a plan or read a booking, use the Claude connection.",
   },
