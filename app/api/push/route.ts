@@ -9,14 +9,13 @@ import { healRotatedSubscription } from "@/server/actions/push";
  * `pushsubscriptionchange` fires inside the service worker, which cannot call
  * a server action — hence a route. It carries a session cookie like any
  * same-origin fetch, and a session is REQUIRED: matching on the old endpoint
- * alone would let anyone holding a victim's endpoint redirect that Traveller's
- * Digests to their own device (see healRotatedSubscription).
+ * alone would let anyone holding a victim's endpoint redirect that person's
+ * pushes to their own device (see healRotatedSubscription).
  */
 const bodySchema = z.object({
   oldEndpoint: z.string().min(1).optional(),
   endpoint: z.string().min(1),
   keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
-  timezone: z.string().min(1).optional(),
 });
 
 export async function POST(req: Request): Promise<Response> {
@@ -38,10 +37,18 @@ export async function POST(req: Request): Promise<Response> {
       userAgent: req.headers.get("user-agent") ?? undefined,
     });
     // "invalid" (bad key material) and "forbidden" (endpoint owned by someone
-    // else) are the caller's problem — 400. "internal" (an unexpected DB
-    // failure inside the action) is ours, and reporting it as 400 would mask
-    // a server fault as a client error on a path nobody is watching.
-    const status = result.success ? 200 : result.code === "internal" ? 500 : 400;
+    // else) are the caller's problem — 400. "not-allowed" is a Traveller who
+    // is not an Admin, whose browser still holds a subscription — 403.
+    // "internal" (an unexpected DB failure inside the action) is ours, and
+    // reporting it as 400 would mask a server fault as a client error on a
+    // path nobody is watching.
+    const status = result.success
+      ? 200
+      : result.code === "internal"
+        ? 500
+        : result.code === "not-allowed"
+          ? 403
+          : 400;
     return NextResponse.json(result, { status });
   } catch (err) {
     // requireUser() redirects when signed out, and Next's redirect() throws

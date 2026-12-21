@@ -42,7 +42,6 @@ describe("OVERLAYS", () => {
     expect(within.map((o) => o.id).sort()).toEqual(
       [
         "feedback-phone",
-        "stop-add-phone",
         "stop-menu-phone",
         "card-actions-menu-phone",
         "cost-add",
@@ -154,8 +153,8 @@ describe("recipes repaired after batch 2 (unverified against the app)", () => {
     if (!("click" in step)) throw new Error(`${id} starts with no click`);
     return step.click;
   };
-  it.each(["stop-add-phone"])("%s opens the phone Plan's Add to the plan sheet first", (id) =>
-    expect(firstClick(id)).toEqual({ role: "button", name: "Add to the plan", exact: true }));
+  it("stop-add-phone is one click on the phone Plan header's Add a stop button", () =>
+    expect(byId("stop-add-phone").steps).toEqual([{ click: { role: "button", name: "Add a stop", exact: true } }]));
   it.each(["hop-mode", "hop-mode-phone"])("%s matches a pill whose name leads with its own text", (id) =>
     expect((parseName(firstClick(id).name, {}) as RegExp).test("8 min walk. How this hop is travelled: Automatic")).toBe(true));
   it.each(["reminder-add", "reminder-edit"])("%s opens the phone Checklists' Reminders tab first", (id) => {

@@ -29,7 +29,7 @@ const SECTIONS = [
   { segment: "checklists", label: "Checklists", description: "Things to tick off before and during" },
   { segment: "files", label: "Files", description: "Tickets, bookings and documents" },
   { segment: "activity", label: "Activity", description: "What everyone’s changed" },
-  { segment: "settings", label: "Settings", description: "Travellers, sharing, digests and details" },
+  { segment: "settings", label: "Settings", description: "Travellers, sharing and details" },
   { segment: "help", label: "Help", description: "How to use Teepee" },
 ] as const;
 

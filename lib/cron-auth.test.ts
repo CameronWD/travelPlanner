@@ -12,7 +12,7 @@ afterEach(() => {
 describe("isCronAuthorized", () => {
   it("authorizes via the Authorization header", () => {
     process.env.CRON_SECRET = "shh";
-    const req = new NextRequest("https://example.com/api/cron/digest", {
+    const req = new NextRequest("https://example.com/api/cron/purge-trips", {
       headers: { authorization: "Bearer shh" },
     });
     expect(isCronAuthorized(req)).toBe(true);
@@ -20,13 +20,13 @@ describe("isCronAuthorized", () => {
 
   it("authorizes via the query param", () => {
     process.env.CRON_SECRET = "shh";
-    const req = new NextRequest("https://example.com/api/cron/digest?secret=shh");
+    const req = new NextRequest("https://example.com/api/cron/purge-trips?secret=shh");
     expect(isCronAuthorized(req)).toBe(true);
   });
 
   it("fails closed when CRON_SECRET is unset", () => {
     delete process.env.CRON_SECRET;
-    const req = new NextRequest("https://example.com/api/cron/digest", {
+    const req = new NextRequest("https://example.com/api/cron/purge-trips", {
       headers: { authorization: "Bearer shh" },
     });
     expect(isCronAuthorized(req)).toBe(false);
@@ -34,7 +34,7 @@ describe("isCronAuthorized", () => {
 
   it("rejects a wrong secret", () => {
     process.env.CRON_SECRET = "shh";
-    const req = new NextRequest("https://example.com/api/cron/digest", {
+    const req = new NextRequest("https://example.com/api/cron/purge-trips", {
       headers: { authorization: "Bearer nope" },
     });
     expect(isCronAuthorized(req)).toBe(false);

@@ -22,7 +22,7 @@ The following are **disabled gracefully** without config — the UI hides or dis
 |---|---|
 | Google sign-in | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` absent |
 | Web-push notifications | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` absent |
-| Digest delivery | `CRON_SECRET` absent or cron not wired |
+| Daily Trip purge and Surprise reveal | `CRON_SECRET` absent or cron not wired |
 
 In production you need: Postgres, Google OAuth, a strong `BETTER_AUTH_SECRET` (or `AUTH_SECRET`, still read as a fallback), and `ALLOW_DEV_LOGIN="false"`. Everything else is optional but recommended.
 
@@ -239,9 +239,9 @@ Place fields suggest through Places Autocomplete (New) with the browser key; sav
 
 ---
 
-## 6. Digest / Web Push
+## 6. Web push (Admins) and the cron job
 
-> The repo ships a GitHub Actions cron (`.github/workflows/digest-cron.yml`) — the recommended path on Vercel Hobby (whose own cron is daily-only).
+Push goes only to an Admin's Devices: error reports, access requests and Feedback notes at Needs review. TEEPEE sends a Traveller nothing. Only an Admin can enable a Device; the server refuses anyone else.
 
 ### Generate VAPID keys
 
@@ -263,27 +263,18 @@ CRON_SECRET="<random secret — openssl rand -hex 32>"
 
 `NEXT_PUBLIC_VAPID_PUBLIC_KEY` must match `VAPID_PUBLIC_KEY`. It is exposed to the browser for the push subscription registration in `components/account/push-subscribe.ts`.
 
-Without VAPID vars, push is disabled: the Enable control is disabled application-wide and the Digest is never sent (no crash, graceful degradation).
+Without VAPID vars, push is disabled: the Enable control is disabled application-wide (no crash, graceful degradation).
 
 ### Wire up the cron job
 
-The digest delivery endpoint is `GET /api/cron/digest`. It is authenticated via the `CRON_SECRET`:
+The one scheduled job is `GET /api/cron/purge-trips`, once a day. It hard-deletes Trips past their Restore window and reveals every Surprise that is over. It is authenticated via the `CRON_SECRET`:
 
 - **Authorization header**: `Authorization: Bearer <CRON_SECRET>` (preferred — stays out of logs)
 - **Query param**: `?secret=<CRON_SECRET>` (Vercel Cron compatible)
 
 Without `CRON_SECRET` the endpoint returns `401` for all requests (fail-closed).
 
-The schedule is **eleven fixed UTC hours** (0, 6, 7, 10, 11, 13, 14, 19, 20, 21 and 23, at
-minute 17), not a frequent poll: each run dispatches only to subscribers whose *local* hour
-falls in the morning (06–08) or evening (20–22) window. The hours give every zone served
-(Brisbane, Makassar, Bangkok, London, Dublin, Berlin, Paris, Rome) at least two runs in each
-window, so one delayed or dropped run costs nobody their Digest; the second run is absorbed
-(it finds the slot already claimed and sends nothing). The source of truth is
-`DIGEST_CRON_UTC_HOURS` in `lib/digest-schedule.ts`, and the table of where each run lands is
-in the header of `.github/workflows/digest-cron.yml`. Adding a zone means adding a UTC hour
-(see `docs/DEPLOY.md` §5); `lib/digest-schedule.test.ts` fails if the schedule and the
-windows drift apart.
+The repo ships `.github/workflows/purge-trips-cron.yml` (`17 3 * * *`), the recommended path on Vercel Hobby (whose own cron is daily-only). See `docs/DEPLOY.md` §5.
 
 **Vercel Cron** — add to `vercel.json`:
 
@@ -291,8 +282,8 @@ windows drift apart.
 {
   "crons": [
     {
-      "path": "/api/cron/digest?secret=<CRON_SECRET>",
-      "schedule": "17 0,6,7,10,11,13,14,19,20,21,23 * * *"
+      "path": "/api/cron/purge-trips?secret=<CRON_SECRET>",
+      "schedule": "17 3 * * *"
     }
   ]
 }
@@ -303,33 +294,32 @@ windows drift apart.
 ```yaml
 on:
   schedule:
-    - cron: "17 0,6,7,10,11,13,14,19,20,21,23 * * *"
+    - cron: "17 3 * * *"
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
       - run: |
           curl -f -H "Authorization: Bearer $CRON_SECRET" \
-            https://<your-domain>/api/cron/digest
+            https://<your-domain>/api/cron/purge-trips
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
 ```
 
-### Digest reaches a phone
+### Push reaches an Admin's phone
 
-Three one-time steps on an iPhone, all of them easy to miss and each silently fatal on its
-own:
+Two one-time steps on an iPhone, each silently fatal on its own:
 
 1. **Install TEEPEE to the Home Screen.** Safari → Share → *Add to Home Screen*, then open
    the app from that icon. iOS refuses web push from an ordinary Safari tab, so the Enable
    button cannot work until this is done.
 2. **Press Enable on this device in Account** (inside the app, on that phone) and allow the
-   permission prompt. This is what registers the device and records its timezone — the
-   Digest is scheduled off that timezone, and a device with none recorded is skipped on
-   every run. "Send me a test" on the same panel confirms it end to end.
-3. **Turn off *Remove Alerts*** on the subscribed calendar, for Alarms rather than the
-   Digest: Settings → Apps → Calendar → Accounts → Subscribed Calendars → this trip. iOS
-   strips the Calendar feed's Alarms by default and never says so.
+   permission prompt. This is what registers the device.
+
+For Alarms, which the calendar app fires and TEEPEE does not send, turn off *Remove Alerts*
+on the subscribed calendar: Settings → Apps → Calendar → Accounts → Subscribed Calendars →
+this trip. iOS strips the Calendar feed's Alarms by default and never says so.
+
 
 ---
 
@@ -373,7 +363,7 @@ The app is platform-agnostic and will run on any Node.js host (Railway, Fly.io, 
 | `VAPID_PRIVATE_KEY` | No (push disabled) | Server-side VAPID private key | `npx web-push generate-vapid-keys` |
 | `VAPID_SUBJECT` | No (push disabled) | VAPID subject (`mailto:` or `https:`) | Your contact email/URL |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | No (push disabled) | Browser-side VAPID public key (must match `VAPID_PUBLIC_KEY`) | Copy from `VAPID_PUBLIC_KEY` |
-| `CRON_SECRET` | No (digest not sent) | Protects `/api/cron/digest` | `openssl rand -hex 32` |
+| `CRON_SECRET` | No (daily purge and Surprise reveal do not run) | Protects `/api/cron/purge-trips` | `openssl rand -hex 32` |
 
 ### Feedback scripts
 

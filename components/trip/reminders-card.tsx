@@ -308,7 +308,6 @@ function ReminderRow({
  * Home in *every* Phase (it used to sit behind the Travelling gate, which is
  * why nobody could write one on a trip that had not started yet).
  *
- * The Digest opt-in is not here — that lives on the Trip's Settings page.
  * Server data (including `today`) is passed in via props from the page.
  */
 export function RemindersCard({ tripId, reminders, today, about, dismissed }: RemindersCardProps) {

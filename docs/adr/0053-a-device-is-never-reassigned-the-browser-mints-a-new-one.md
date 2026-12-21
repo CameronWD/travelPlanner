@@ -1,7 +1,7 @@
 # 0053 — A Device is never reassigned; the browser mints a new one instead
 
 ## Status
-Accepted (2026-09-21)
+Accepted (2026-09-21). Narrowed by ADR 0088 (2026-12-21): only an Admin has Devices.
 
 ## Context
 

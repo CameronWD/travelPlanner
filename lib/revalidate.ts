@@ -41,7 +41,7 @@ export const SCOPE_TABLES: Record<TripScope, readonly string[]> = {
   journal: ["journalEntry", "attachment"],
   snacks: ["snack", "snackVerdict"],
   travellers: ["tripMember", "invite"],
-  trip: ["trip", "shareLink", "calendarFeed", "digest"],
+  trip: ["trip", "shareLink", "calendarFeed"],
 };
 
 /** The writes that can change a hop: the plan, the Home base, or who is on the Trip (Surprise views). */

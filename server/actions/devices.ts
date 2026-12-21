@@ -3,6 +3,7 @@
 import { ok, formFail, type ActionResult } from "@/lib/action-result";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
+import { isAdminEmail } from "@/lib/admin";
 import { deviceLabelFromUserAgent } from "@/lib/device-label";
 import { isDeviceStale, needsTouch } from "@/lib/devices";
 
@@ -21,7 +22,6 @@ import { isDeviceStale, needsTouch } from "@/lib/devices";
 export interface DeviceSummary {
   id: string;
   label: string | null;
-  timezone: string | null;
   subscribedAt: Date;
   lastSeenAt: Date;
   isThisDevice: boolean;
@@ -31,7 +31,6 @@ export interface DeviceSummary {
 export interface ReconcileDeviceInput {
   endpoint: string;
   keys: { p256dh: string; auth: string };
-  timezone?: string;
   userAgent?: string;
 }
 
@@ -47,7 +46,7 @@ export type RemoveDeviceResult = ActionResult;
 // ---------------------------------------------------------------------------
 
 /**
- * "I am here, I still have permission, and this is my timezone."
+ * "I am here, and I still have permission."
  *
  * Called on every authenticated page load by the browser that owns the
  * subscription (components/account/device-sync.tsx). It is the ONLY evidence
@@ -55,8 +54,8 @@ export type RemoveDeviceResult = ActionResult;
  * success for a subscription whose web app has been deleted, so silence from
  * the Device is the single available signal (ADR 0048).
  *
- * Reads always, writes rarely — only when the timezone moved, the row was
- * missing, or `lastSeenAt` has aged past `DEVICE_TOUCH_AFTER_MS`. Any
+ * Reads always, writes rarely — only when the row was missing, or
+ * `lastSeenAt` has aged past `DEVICE_TOUCH_AFTER_MS`. Any
  * signed-in request has already woken the database for the session, so the
  * read costs nothing extra; the write is what ADR 0047's CU-hour budget cares
  * about.
@@ -65,6 +64,7 @@ export async function reconcileDevice(
   input: ReconcileDeviceInput,
 ): Promise<ReconcileDeviceResult> {
   const user = await requireUser();
+  if (!isAdminEmail(user.email)) return { known: false, healed: false };
   const now = new Date();
 
   const existing = await db.pushSubscription.findUnique({
@@ -103,22 +103,18 @@ export async function reconcileDevice(
         auth: input.keys.auth,
         label: deviceLabelFromUserAgent(input.userAgent),
         lastSeenAt: now,
-        ...(input.timezone ? { timezone: input.timezone } : {}),
       },
     });
     return { known: true, healed: true };
   }
 
   // Someone else's row on this machine — a shared computer, or an account
-  // switch. Reassigning it would hand one person's Digest to another.
+  // switch. Reassigning it would hand one person's push to another.
   if (existing.userId !== user.id) {
     return { known: false, healed: false };
   }
 
-  const zoneMoved = !!input.timezone && input.timezone !== existing.timezone;
-  const shouldTouch = needsTouch(existing.lastSeenAt, now);
-
-  if (zoneMoved || shouldTouch) {
+  if (needsTouch(existing.lastSeenAt, now)) {
     await db.pushSubscription.update({
       where: { endpoint: input.endpoint },
       // `label` is absent on purpose: it is captured once, when the Device is
@@ -139,12 +135,11 @@ export async function reconcileDevice(
       // subscription that reported empty key material can never overwrite a
       // good stored pair. Without this guard, a `toJSON()` that dropped its
       // keys would silently and permanently break a Device's push, since
-      // this write is unconditional whenever the zone moves or a touch is
-      // due — neither of which has anything to do with whether the keys in
-      // this particular call are trustworthy.
+      // this write is unconditional whenever a touch is due — which has
+      // nothing to do with whether the keys in this particular call are
+      // trustworthy.
       data: {
         lastSeenAt: now,
-        ...(zoneMoved ? { timezone: input.timezone } : {}),
         ...(keysUsable ? { p256dh: input.keys.p256dh, auth: input.keys.auth } : {}),
       },
     });
@@ -165,6 +160,7 @@ export async function listDevices(
   currentEndpoint: string | null,
 ): Promise<DeviceSummary[]> {
   const user = await requireUser();
+  if (!isAdminEmail(user.email)) return [];
   const now = new Date();
 
   const rows = await db.pushSubscription.findMany({
@@ -175,7 +171,6 @@ export async function listDevices(
   return rows.map((r) => ({
     id: r.id,
     label: r.label,
-    timezone: r.timezone,
     subscribedAt: r.createdAt,
     lastSeenAt: r.lastSeenAt,
     isThisDevice: !!currentEndpoint && r.endpoint === currentEndpoint,

@@ -1,7 +1,7 @@
 # 0054 — One Digest per person per slot, enforced by a cooldown rather than by the key
 
 ## Status
-Accepted (2026-09-21)
+Accepted (2026-09-21). Superseded by ADR 0088 (2026-12-21).
 
 Amends ADR 0050 (*One Digest per person, timed by the Device they actually
 use*), whose Consequences left this case open.

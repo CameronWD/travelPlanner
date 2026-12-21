@@ -12,7 +12,7 @@ A collaborative trip planner built for two partners — plan a multi-stop journe
 
 **On the go** — Today view that auto-focuses on the current trip day; interactive Google Maps route map with Google place search and geocoding; offline read-cache via PWA service worker.
 
-**Together** — shared Items list + Wishlist with emoji voting and per-item notes; web-push Reminders; per-day Journal with photo attachments.
+**Together** — shared Items list + Wishlist with emoji voting and per-item notes; dated Reminders; per-day Journal with photo attachments.
 
 **Docs & sharing** — pre-trip and packing Checklists with reusable templates; file Attachments (images, PDFs, text); printable Trip Summary with route map and auto-generated flags; read-only public share links.
 
@@ -119,7 +119,7 @@ The UI leans warm and playful — primary typeface is **Fraunces** (display head
 
 ## Deploy to Vercel (Neon + Cloudflare R2 — free tier)
 
-The app is wired to run for free on Vercel Hobby + Neon (Postgres) + Cloudflare R2 (file storage), with reminders driven by a GitHub Actions cron. The code side is done — Postgres via `@prisma/adapter-pg`, R2 via the `r2` storage driver, and `prisma migrate deploy` runs in the Vercel build, so all migrations apply automatically on deploy. The full runbook is in [`docs/DEPLOY.md`](docs/DEPLOY.md); the condensed flow:
+The app is wired to run for free on Vercel Hobby + Neon (Postgres) + Cloudflare R2 (file storage), with the daily Trip purge and Surprise reveal driven by a GitHub Actions cron. The code side is done — Postgres via `@prisma/adapter-pg`, R2 via the `r2` storage driver, and `prisma migrate deploy` runs in the Vercel build, so all migrations apply automatically on deploy. The full runbook is in [`docs/DEPLOY.md`](docs/DEPLOY.md); the condensed flow:
 
 **0. Generate secrets (local shell):**
 
@@ -161,6 +161,6 @@ The Google Maps variables are optional — without the browser key and Map ID ev
 
 Deploy. The build runs `prisma migrate deploy` (creating the Neon schema), then `next build`.
 
-**6. After the first deploy:** add the real Vercel domain to the Google redirect URI (step 4) and redeploy. Then in **GitHub → Settings → Secrets and variables → Actions**, add secret `CRON_SECRET` (same value) and variable `APP_URL` = `https://<your-vercel-domain>` (no trailing slash); run the **Reminders cron** workflow once to confirm a 200.
+**6. After the first deploy:** add the real Vercel domain to the Google redirect URI (step 4) and redeploy. Then in **GitHub → Settings → Secrets and variables → Actions**, add secret `CRON_SECRET` (same value) and variable `APP_URL` = `https://<your-vercel-domain>` (no trailing slash); run the **Purge trips cron** workflow once to confirm a 200.
 
 **7. First sign-in:** open the URL, sign in with Google, create your trip, and invite your partner by email on the trip's Settings page. **Don't run `npm run db:seed` against production** — that's demo/sample data; in prod you just create your real trip.

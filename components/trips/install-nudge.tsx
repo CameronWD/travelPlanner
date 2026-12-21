@@ -93,7 +93,7 @@ export function InstallNudge({ className }: { className?: string }) {
             Put Teepee on your Home Screen
           </h3>
           <p className="mt-1 text-body text-muted-foreground">
-            It opens like an app, keeps your trips with you offline, and on iPhone it’s the only way the Digest can reach you.
+            It opens like an app and keeps your trips with you offline.
           </p>
           {android ? (
             <div className="mt-3 flex gap-2">

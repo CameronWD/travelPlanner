@@ -3,6 +3,7 @@
 import { ok, formFail, type ActionResult } from "@/lib/action-result";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
+import { isAdminEmail } from "@/lib/admin";
 import { deviceLabelFromUserAgent } from "@/lib/device-label";
 import { reportError } from "@/lib/error-sink";
 
@@ -22,24 +23,18 @@ export type PushActionResult = ActionResult;
 // ---------------------------------------------------------------------------
 
 /**
- * The fields every write of a push subscription shares.
- *
- * `timezone` is OMITTED rather than nulled when the client did not send one:
- * writing `null` would wipe a good stored zone whenever an older client
- * re-subscribes, and a subscription with no zone never fires — the dispatcher
- * cannot know when 8pm is for it. Four call sites repeated this by hand
- * (CD-09); repeating it is how one of them ends up spelling it differently.
+ * The fields every write of a push subscription shares. Four call sites
+ * repeated this by hand (CD-09); repeating it is how one of them ends up
+ * spelling it differently.
  */
-function subscriptionCoreFields(
-  keys: { p256dh: string; auth: string },
-  timezone?: string,
-): { p256dh: string; auth: string; timezone?: string } {
-  return {
-    p256dh: keys.p256dh,
-    auth: keys.auth,
-    ...(timezone ? { timezone } : {}),
-  };
+function subscriptionCoreFields(keys: { p256dh: string; auth: string }): {
+  p256dh: string;
+  auth: string;
+} {
+  return { p256dh: keys.p256dh, auth: keys.auth };
 }
+
+const ADMINS_ONLY = "Only an Admin can enable push on a device.";
 
 // ---------------------------------------------------------------------------
 // Actions
@@ -54,10 +49,10 @@ function subscriptionCoreFields(
 export async function subscribeToPush(sub: {
   endpoint: string;
   keys: { p256dh: string; auth: string };
-  timezone?: string;
   userAgent?: string;
 }): Promise<PushActionResult> {
   const user = await requireUser();
+  if (!isAdminEmail(user.email)) return formFail(ADMINS_ONLY, "not-allowed");
 
   try {
     // ADR 0053: a PushSubscription row is never reassigned. The row is matched
@@ -87,13 +82,13 @@ export async function subscribeToPush(sub: {
         // upgrade rename a Device that has been listed for months.
         label: deviceLabelFromUserAgent(sub.userAgent),
         lastSeenAt: new Date(),
-        ...subscriptionCoreFields(sub.keys, sub.timezone),
+        ...subscriptionCoreFields(sub.keys),
       },
       // `userId` is deliberately absent: a row is never reassigned (ADR 0053).
       // The conflict check above has already proved this row is ours.
       update: {
         lastSeenAt: new Date(),
-        ...subscriptionCoreFields(sub.keys, sub.timezone),
+        ...subscriptionCoreFields(sub.keys),
       },
     });
 
@@ -138,7 +133,6 @@ export interface HealRotatedInput {
   oldEndpoint?: string | null;
   endpoint: string;
   keys: { p256dh: string; auth: string };
-  timezone?: string;
   userAgent?: string;
 }
 
@@ -146,8 +140,9 @@ export interface HealRotatedInput {
  * `code` discriminates whose fault a failure is, for the route that exposes
  * this action over HTTP (app/api/push/route.ts): "invalid" and "forbidden"
  * are the caller's problem (bad key material, or trying to touch an endpoint
- * that isn't theirs) and map to 400; "internal" is ours (an unexpected DB
- * failure) and must not be reported as a client error.
+ * that isn't theirs) and map to 400; "not-allowed" (a Traveller who is not an
+ * Admin) maps to 403; "internal" is ours (an unexpected DB failure) and must
+ * not be reported as a client error.
  */
 export type HealRotatedResult = ActionResult<{ mode: "updated" | "registered" }>;
 
@@ -162,7 +157,7 @@ export type HealRotatedResult = ActionResult<{ mode: "updated" | "registered" }>
  * Two shapes, because `pushsubscriptionchange` does not reliably carry the old
  * subscription:
  *
- * - **Old endpoint known** — update that row in place. `label`, `timezone` and
+ * - **Old endpoint known** — update that row in place. `label` and
  *   `createdAt` survive, so the Device keeps its identity in the Account list
  *   and the Traveller never learns anything happened. `label` is absent from
  *   the write on purpose (ADR 0048: captured once, never re-derived — same
@@ -174,8 +169,8 @@ export type HealRotatedResult = ActionResult<{ mode: "updated" | "registered" }>
  *
  * Always requires a session. Matching on the old endpoint alone would be a
  * hijack: an endpoint is a capability URL, so anyone holding a victim's could
- * post {old: victim, new: attacker} and have that Traveller's Digests — trip
- * contents and all — delivered to their own device. The same danger applies
+ * post {old: victim, new: attacker} and have that person's pushes delivered
+ * to their own device. The same danger applies
  * to the NEW endpoint too: an authenticated caller could submit a victim's
  * live endpoint as the target and, with no matching old endpoint, walk
  * straight into the register path below. So the register path checks
@@ -193,6 +188,7 @@ export async function healRotatedSubscription(
   input: HealRotatedInput,
 ): Promise<HealRotatedResult> {
   const user = await requireUser();
+  if (!isAdminEmail(user.email)) return formFail(ADMINS_ONLY, "not-allowed");
 
   // Same reasoning as reconcileDevice: a pair of empty strings is not a
   // degraded key, it is no key at all, and a row without usable keys is a
@@ -214,20 +210,16 @@ export async function healRotatedSubscription(
             // Deliberately NOT bumping `lastSeenAt` here. `pushsubscriptionchange`
             // fires in the background service worker with no human present —
             // fixing a rotated endpoint is not the Traveller using the app, and
-            // ADR 0050's zone election (app/api/cron/digest/route.ts) reads
-            // `lastSeenAt` as exactly that signal, picking the newest row's
-            // timezone as the person's one clock. Bumping it here would let a
-            // home laptop's dead endpoint rotating while its owner is abroad
-            // re-win that election on its stale zone — the bug ADR 0050 exists
-            // to fix, re-entered through this heal. Liveness is `DeviceSync`'s
-            // job (mounted in the authenticated root layout), not this one's.
-            ...subscriptionCoreFields(input.keys, input.timezone),
+            // `lastSeenAt` means exactly that. Bumping it here would make an
+            // unused Device look current. Liveness is `DeviceSync`'s job
+            // (mounted in the authenticated root layout), not this one's.
+            ...subscriptionCoreFields(input.keys),
           },
         });
         return ok({ mode: "updated" });
       }
       // No row, or somebody else's. Fall through and register the new one:
-      // reassigning a row we do not own would hand one person's Digest to
+      // reassigning a row we do not own would hand one person's push to
       // another (reconcileDevice makes the same refusal).
     }
 
@@ -251,13 +243,9 @@ export async function healRotatedSubscription(
         label: deviceLabelFromUserAgent(input.userAgent),
         // A brand-new row has no `lastSeenAt` history to protect, and the
         // schema default (`@default(now())`) would give it one anyway — set
-        // explicitly here only so it reads as intentional. Once the register
-        // path also carries a real `timezone` (see the service worker's
-        // POST body), this row holds the Device's ACTUAL current zone, so
-        // winning the ADR 0050 election on it is correct, not the finding-1
-        // failure mode: there is no stale prior value it is clobbering.
+        // explicitly here only so it reads as intentional.
         lastSeenAt: new Date(),
-        ...subscriptionCoreFields(input.keys, input.timezone),
+        ...subscriptionCoreFields(input.keys),
       },
       update: {
         userId: user.id,
@@ -265,7 +253,7 @@ export async function healRotatedSubscription(
         // `update` arm fires when a row already exists at the new endpoint
         // (e.g. `newSubscription` was already delivered by the browser), and
         // is still a background heal, not app usage. Do not bump `lastSeenAt`.
-        ...subscriptionCoreFields(input.keys, input.timezone),
+        ...subscriptionCoreFields(input.keys),
       },
     });
     return ok({ mode: "registered" });

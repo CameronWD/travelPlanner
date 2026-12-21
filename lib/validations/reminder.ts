@@ -16,13 +16,13 @@ const aboutId = z.preprocess((v) => (v === "" ? undefined : v), z.string().cuid(
  * Zod schema for creating / updating a Reminder.
  *
  * A Reminder is a dated note — it carries a *date and never a time*
- * (CONTEXT.md "Reminder"): TEEPEE dispatches only a few times a day, so a
- * promised 14:30 would be a lie. That is why `date` is a plain "YYYY-MM-DD"
+ * (CONTEXT.md "Reminder"): it shows on Home for whole days, so a promised
+ * 14:30 would be a lie. That is why `date` is a plain "YYYY-MM-DD"
  * string and there is no `fireAt`.
  *
  * - title: non-empty trimmed string, max 200 chars
  * - date: a calendar date, "YYYY-MM-DD"
- * - notes: optional detail shown in the app, never in the Digest (spec F8)
+ * - notes: optional detail shown in the app (spec F8)
  * - stopId / itemId / transportId: what the Reminder is about — at most one
  *   (spec F8; the DB CHECK "Reminder_about_one_thing_check" agrees). All
  *   omitted means "about the Trip as a whole".

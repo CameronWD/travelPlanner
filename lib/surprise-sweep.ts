@@ -1,6 +1,6 @@
 /**
  * Surprise (CONTEXT.md) reveals that no one clicks: the automatic one, the
- * day after it is over (run from the Digest cron), and the one when the
+ * day after it is over (run from the daily purge cron), and the one when the
  * planner leaves or is removed from the Trip, since nobody else could.
  *
  * recordActivity needs a signed-in Traveller, so these write the one reveal
@@ -48,7 +48,7 @@ async function reveal(row: Row, kindOf: Kind, label: string, update: Update, now
   await writeRevealLine(row, kindOf, label, await enclosingRoot(row, kindOf, now));
 }
 
-/** Called by the digest cron: reveal every live Surprise that is over (the day after its end date in its zone). */
+/** Called by the purge-trips cron: reveal every live Surprise that is over (the day after its end date in its zone). */
 export async function revealDueSurprises(opts: { now?: Date } = {}): Promise<{ revealed: number; failed: number }> {
   const now = opts.now ?? new Date();
   const live = { surprisePlannerId: { not: null }, surpriseRevealedAt: null };
@@ -70,7 +70,7 @@ export async function revealDueSurprises(opts: { now?: Date } = {}): Promise<{ r
   let failed = 0;
   for (const d of due) {
     if (surpriseState(d.row, d.over, now) !== "revealed") continue;
-    // Contained per row, like the digest's per-trip catch: one bad row must
+    // Contained per row: one bad row must
     // not leave every Surprise after it unrevealed until the next run.
     try {
       await reveal(d.row, d.kindOf, d.label, d.update, now);

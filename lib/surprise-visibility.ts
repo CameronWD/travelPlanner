@@ -1,6 +1,6 @@
 /**
  * Surprise (CONTEXT.md): the server side. Every reader that renders a Trip —
- * pages, loaders, MCP reads, the digest, the calendar feed, the share page —
+ * pages, loaders, MCP reads, the calendar feed, the share page —
  * calls `loadSurpriseVisibility` first, then spreads its `where.*` fragments
  * into its own Prisma queries and (where it renders Stops) runs the result
  * through `maskSurpriseStops`. lib/surprise.ts holds the pure rules this
@@ -297,7 +297,7 @@ const forViewer = cache((tripId: string, viewerId: string | null) =>
  * Without `now`, the result is memoised per (trip, viewer) for the request
  * (React `cache`) and the reads behind it are shared across viewers, so `now`
  * is fixed at the first call per (trip, viewer) in the request. Where `cache`
- * is a no-op (actions, route handlers such as the digest cron, scripts) every
+ * is a no-op (actions, route handlers such as the purge cron, scripts) every
  * call reads afresh. A caller passing `now` always reads afresh.
  */
 export async function loadSurpriseVisibility(

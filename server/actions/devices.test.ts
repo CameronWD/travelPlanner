@@ -8,7 +8,7 @@ const {
   updateMock,
   deleteManyMock,
 } = vi.hoisted(() => ({
-  requireUserMock: vi.fn().mockResolvedValue({ id: "user-1" }),
+  requireUserMock: vi.fn().mockResolvedValue({ id: "user-1", email: "admin@example.com" }),
   findManyMock: vi.fn(),
   findUniqueMock: vi.fn(),
   createMock: vi.fn(),
@@ -32,22 +32,26 @@ vi.mock("@/lib/db", () => ({
 import { listDevices, reconcileDevice, removeDeviceById } from "@/server/actions/devices";
 
 const NOW = new Date("2026-09-17T10:00:00.000Z");
+const TOUCH_DUE = new Date("2026-09-17T00:00:00.000Z");
 const row = (over: Partial<Record<string, unknown>> = {}) => ({
   id: "sub-1",
   userId: "user-1",
   endpoint: "https://web.push.apple.com/AAA",
   p256dh: "p",
   auth: "a",
-  timezone: "Australia/Brisbane",
   label: "iPhone",
   createdAt: new Date("2026-09-01T00:00:00.000Z"),
   lastSeenAt: new Date("2026-09-17T09:59:00.000Z"),
   ...over,
 });
 
+const ORIGINAL_ADMIN_EMAILS = process.env.ADMIN_EMAILS;
+const NOT_AN_ADMIN = { id: "user-2", email: "traveller@example.com" };
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
+  process.env.ADMIN_EMAILS = "admin@example.com";
 });
 
 afterEach(() => {
@@ -57,7 +61,9 @@ afterEach(() => {
   // clearAllMocks and makes the NEXT test order-dependent (see follow-up 8).
   findUniqueMock.mockReset();
   findManyMock.mockReset();
-  requireUserMock.mockResolvedValue({ id: "user-1" });
+  requireUserMock.mockResolvedValue({ id: "user-1", email: "admin@example.com" });
+  if (ORIGINAL_ADMIN_EMAILS === undefined) delete process.env.ADMIN_EMAILS;
+  else process.env.ADMIN_EMAILS = ORIGINAL_ADMIN_EMAILS;
 });
 
 describe("reconcileDevice", () => {
@@ -72,39 +78,58 @@ describe("reconcileDevice", () => {
     const result = await reconcileDevice({
       endpoint: "https://web.push.apple.com/AAA",
       keys: { p256dh: "p", auth: "a" },
-      timezone: "Australia/Brisbane",
     });
     expect(result).toEqual({ known: true, healed: false });
     expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it("writes when the timezone has moved", async () => {
-    findUniqueMock.mockResolvedValue(row());
-    await reconcileDevice({
-      endpoint: "https://web.push.apple.com/AAA",
-      keys: { p256dh: "p", auth: "a" },
-      timezone: "Europe/Vienna",
-    });
-    expect(updateMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ timezone: "Europe/Vienna" }),
-      }),
-    );
-  });
-
   it("writes when lastSeenAt has gone stale enough to touch", async () => {
-    findUniqueMock.mockResolvedValue(
-      row({ lastSeenAt: new Date("2026-09-17T00:00:00.000Z") }),
-    );
+    findUniqueMock.mockResolvedValue(row({ lastSeenAt: TOUCH_DUE }));
     await reconcileDevice({
       endpoint: "https://web.push.apple.com/AAA",
       keys: { p256dh: "p", auth: "a" },
-      timezone: "Australia/Brisbane",
     });
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ lastSeenAt: NOW }),
       }),
+    );
+    expect(updateMock.mock.calls[0][0].data).not.toHaveProperty("timezone");
+  });
+
+  it("does not self-heal a Device for a Traveller who is not an Admin", async () => {
+    requireUserMock.mockResolvedValue(NOT_AN_ADMIN);
+    findUniqueMock.mockResolvedValue(null);
+    const result = await reconcileDevice({
+      endpoint: "https://web.push.apple.com/BBB",
+      keys: { p256dh: "p2", auth: "a2" },
+    });
+    expect(result).toEqual({ known: false, healed: false });
+    expect(createMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("does not touch a Device row left behind by a Traveller who is not an Admin", async () => {
+    requireUserMock.mockResolvedValue(NOT_AN_ADMIN);
+    findUniqueMock.mockResolvedValue(row({ userId: NOT_AN_ADMIN.id, lastSeenAt: TOUCH_DUE }));
+    const result = await reconcileDevice({
+      endpoint: "https://web.push.apple.com/AAA",
+      keys: { p256dh: "p", auth: "a" },
+    });
+    expect(result).toEqual({ known: false, healed: false });
+    expect(createMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("an Admin's Device still reports it was seen", async () => {
+    findUniqueMock.mockResolvedValue(row({ lastSeenAt: TOUCH_DUE }));
+    const result = await reconcileDevice({
+      endpoint: "https://web.push.apple.com/AAA",
+      keys: { p256dh: "p", auth: "a" },
+    });
+    expect(result).toEqual({ known: true, healed: false });
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ lastSeenAt: NOW }) }),
     );
   });
 
@@ -116,7 +141,6 @@ describe("reconcileDevice", () => {
     const result = await reconcileDevice({
       endpoint: "https://web.push.apple.com/BBB",
       keys: { p256dh: "p2", auth: "a2" },
-      timezone: "Australia/Brisbane",
       userAgent:
         "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15",
     });
@@ -127,10 +151,10 @@ describe("reconcileDevice", () => {
           userId: "user-1",
           endpoint: "https://web.push.apple.com/BBB",
           label: "iPhone",
-          timezone: "Australia/Brisbane",
         }),
       }),
     );
+    expect(createMock.mock.calls[0][0].data).not.toHaveProperty("timezone");
   });
 
   // A row belonging to somebody else must never be silently reassigned by
@@ -148,11 +172,10 @@ describe("reconcileDevice", () => {
   // The label is a one-time capture. Re-deriving it on every visit would let a
   // browser update quietly rewrite history.
   it("never overwrites an existing label", async () => {
-    findUniqueMock.mockResolvedValue(row({ timezone: "Europe/Vienna" }));
+    findUniqueMock.mockResolvedValue(row({ lastSeenAt: TOUCH_DUE }));
     await reconcileDevice({
       endpoint: "https://web.push.apple.com/AAA",
       keys: { p256dh: "p", auth: "a" },
-      timezone: "Australia/Brisbane",
       userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
     });
     const data = updateMock.mock.calls[0][0].data;
@@ -165,11 +188,10 @@ describe("reconcileDevice", () => {
   // with an unusable one, which would permanently and silently break that
   // Device's push.
   it("never overwrites stored keys with empty ones on an otherwise-triggered write", async () => {
-    findUniqueMock.mockResolvedValue(row({ timezone: "Europe/Vienna", p256dh: "good-p", auth: "good-a" }));
+    findUniqueMock.mockResolvedValue(row({ lastSeenAt: TOUCH_DUE, p256dh: "good-p", auth: "good-a" }));
     await reconcileDevice({
       endpoint: "https://web.push.apple.com/AAA",
       keys: { p256dh: "", auth: "" },
-      timezone: "Australia/Brisbane", // forces the write via zoneMoved
     });
     expect(updateMock).toHaveBeenCalledTimes(1);
     const data = updateMock.mock.calls[0][0].data;
@@ -178,11 +200,10 @@ describe("reconcileDevice", () => {
   });
 
   it("still refreshes usable keys alongside a triggered write", async () => {
-    findUniqueMock.mockResolvedValue(row({ timezone: "Europe/Vienna", p256dh: "old-p", auth: "old-a" }));
+    findUniqueMock.mockResolvedValue(row({ lastSeenAt: TOUCH_DUE, p256dh: "old-p", auth: "old-a" }));
     await reconcileDevice({
       endpoint: "https://web.push.apple.com/AAA",
       keys: { p256dh: "new-p", auth: "new-a" },
-      timezone: "Australia/Brisbane",
     });
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -194,11 +215,10 @@ describe("reconcileDevice", () => {
   // Half a key pair is as unusable as none — a push service needs both to
   // encrypt anything.
   it("treats a half-empty key pair as unusable too", async () => {
-    findUniqueMock.mockResolvedValue(row({ timezone: "Europe/Vienna", p256dh: "good-p", auth: "good-a" }));
+    findUniqueMock.mockResolvedValue(row({ lastSeenAt: TOUCH_DUE, p256dh: "good-p", auth: "good-a" }));
     await reconcileDevice({
       endpoint: "https://web.push.apple.com/AAA",
       keys: { p256dh: "new-p", auth: "" },
-      timezone: "Australia/Brisbane",
     });
     const data = updateMock.mock.calls[0][0].data;
     expect(data).not.toHaveProperty("p256dh");
@@ -214,7 +234,6 @@ describe("reconcileDevice", () => {
     const result = await reconcileDevice({
       endpoint: "https://web.push.apple.com/BBB",
       keys: { p256dh: "", auth: "" },
-      timezone: "Australia/Brisbane",
     });
     expect(result).toEqual({ known: false, healed: false });
     expect(createMock).not.toHaveBeenCalled();
@@ -248,6 +267,15 @@ describe("listDevices", () => {
     expect(devices[0]).not.toHaveProperty("endpoint");
     expect(devices[0]).not.toHaveProperty("p256dh");
     expect(devices[0]).not.toHaveProperty("auth");
+    expect(devices[0]).not.toHaveProperty("timezone");
+  });
+
+  it("lists nothing for a Traveller who is not an Admin", async () => {
+    requireUserMock.mockResolvedValue(NOT_AN_ADMIN);
+    findManyMock.mockResolvedValue([row({ userId: NOT_AN_ADMIN.id })]);
+    const devices = await listDevices("https://web.push.apple.com/AAA");
+    expect(devices).toEqual([]);
+    expect(findManyMock).not.toHaveBeenCalled();
   });
 
   it("marks nothing as this device when the caller has no subscription", async () => {
@@ -266,6 +294,16 @@ describe("removeDeviceById", () => {
     expect(result).toEqual({ success: true });
     expect(deleteManyMock).toHaveBeenCalledWith({
       where: { id: "sub-1", userId: "user-1" },
+    });
+  });
+
+  it("still lets a Traveller who is not an Admin remove their own Device", async () => {
+    requireUserMock.mockResolvedValue(NOT_AN_ADMIN);
+    deleteManyMock.mockResolvedValue({ count: 1 });
+    const result = await removeDeviceById("sub-9");
+    expect(result).toEqual({ success: true });
+    expect(deleteManyMock).toHaveBeenCalledWith({
+      where: { id: "sub-9", userId: NOT_AN_ADMIN.id },
     });
   });
 

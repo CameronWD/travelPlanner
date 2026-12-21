@@ -29,6 +29,8 @@ export interface DevicesPanelProps {
 
 type EnableStatus = "idle" | "loading" | "error";
 
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /**
  * Every **Device** this Traveller has, plus the one control that could not
  * live anywhere else: enabling *this* browser.
@@ -175,7 +177,7 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
       if (result.success) {
         setDevices((prev) => prev.filter((d) => d.id !== device.id));
         setMessage(
-          "Removed. If that device still has permission, it comes back next time it opens. Turn its digest off there to stop it.",
+          "Removed. If that device still has permission, it comes back next time it opens. Remove it there to stop it.",
         );
       } else {
         setMessage(formError(result) ?? "Couldn't remove that device.");
@@ -219,12 +221,9 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                   title={<span className="block truncate">{name}</span>}
                   sub={
                     <span className="block truncate">
-                      {device.timezone ?? "Timezone unknown"}
                       {localResolved && device.isThisDevice
-                        ? " · this device"
-                        : ""}
-                      {" · "}
-                      {formatLastSeen(device.lastSeenAt, now)}
+                        ? `This device · ${formatLastSeen(device.lastSeenAt, now)}`
+                        : capitalise(formatLastSeen(device.lastSeenAt, now))}
                     </span>
                   }
                 />
@@ -249,18 +248,6 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                   <span>
                     Nothing has been heard from this device in a while. It may
                     have lost permission. Remove it if it&rsquo;s no longer yours.
-                  </span>
-                </p>
-              )}
-              {device.timezone === null && (
-                <p className="flex items-start gap-2 pl-11 text-meta font-semibold text-destructive">
-                  <TriangleAlert
-                    className="mt-0.5 size-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    This device recorded no timezone, so it never gets a digest.
-                    Open Teepee on that device and press Enable again to fix it.
                   </span>
                 </p>
               )}
@@ -300,19 +287,19 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                 contiguously. Renders identically; not one word changed.
               */}
               <p className="text-meta font-semibold text-muted-foreground">
-                iPhone only sends a digest to an installed app. Tap Share,
+                iPhone only sends a push to an installed app. Tap Share,
                 then &ldquo;Add to <span>Home</span> Screen&rdquo;, open
                 Teepee from there, and this will work.
               </p>
             </div>
           ) : local.permission === "denied" ? (
             <p className="text-meta font-semibold text-muted-foreground">
-              This device has blocked digests. Allow them for Teepee in your
+              This device has blocked push. Allow it for Teepee in your
               browser or phone settings, then come back.
             </p>
           ) : local.permission === "unsupported" ? (
             <p className="text-meta font-semibold text-muted-foreground">
-              This browser can&rsquo;t receive a digest.
+              This browser can&rsquo;t receive a push.
             </p>
           ) : (
             !someoneIsThisDevice &&
@@ -330,10 +317,10 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                   className={cn("gap-2 self-start", SM_HIT)}
                 >
                   <BellOff className="size-4" aria-hidden="true" />
-                  Digests unavailable
+                  Push unavailable
                 </Button>
                 <p className="text-meta font-semibold text-muted-foreground">
-                  Digests aren&rsquo;t set up yet. Ask an Admin to add the
+                  Push isn&rsquo;t set up yet. Ask an Admin to add the
                   VAPID keys.
                 </p>
               </div>
@@ -352,7 +339,7 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                 </Button>
                 {enableStatus === "error" && (
                   <p className="text-meta font-semibold text-destructive">
-                    Couldn&rsquo;t enable digests on this device. Try again.
+                    Couldn&rsquo;t enable push on this device. Try again.
                   </p>
                 )}
               </div>

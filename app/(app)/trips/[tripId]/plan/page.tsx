@@ -34,13 +34,13 @@ import { FitTile } from "@/components/plan/fit-tile";
 import { JumpList, type JumpListStop } from "@/components/plan/jump-list";
 import { PlanMapButton } from "@/components/plan/plan-mini-map";
 import { PlanRiseIn } from "@/components/plan/plan-rise-in";
-import { PlanAddSheet } from "@/components/plan/plan-add-sheet";
+import { PlanAddStopButton } from "@/components/plan/plan-add-stop-button";
 import { PlanFitStrip, PlanHeaderActions } from "@/components/plan/plan-header-actions";
 
 export const metadata: Metadata = { title: "Plan" };
 
 // Route segment config is read statically, so this must stay a literal.
-export const maxDuration = 60;
+export const maxDuration = 30;
 
 /** The list's 1fr column beside the rail: 280px at lg, 320px from xl (PLAN.md §1.2). */
 export const PLAN_GRID_CLASS =
@@ -366,7 +366,7 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
             title="Plan"
             meta={planHeaderMeta(planSummary, trip?.startDate ?? null, trip?.endDate ?? null)}
             actions={<PlanHeaderActions />}
-            mobileAction={<PlanAddSheet />}
+            mobileAction={<PlanAddStopButton />}
             trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />}
           />
         </PlanRiseIn>

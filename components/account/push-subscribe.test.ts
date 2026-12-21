@@ -23,7 +23,6 @@ const { subscribeToPushMock } = vi.hoisted(() => {
 });
 
 vi.mock("@/server/actions/push", () => ({ subscribeToPush: subscribeToPushMock }));
-vi.mock("@/lib/tz", () => ({ deviceTimeZone: () => "Australia/Brisbane" }));
 
 import { subscribeThisDevice } from "@/components/account/push-subscribe";
 
@@ -74,9 +73,9 @@ describe("subscribeThisDevice", () => {
       expect.objectContaining({
         endpoint: "https://push.example/AAA",
         keys: { p256dh: "p", auth: "a" },
-        timezone: "Australia/Brisbane",
       }),
     );
+    expect(subscribeToPushMock.mock.calls[0][0]).not.toHaveProperty("timezone");
     expect(unsubscribeMock).not.toHaveBeenCalled();
   });
 

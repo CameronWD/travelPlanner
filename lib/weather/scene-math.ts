@@ -27,9 +27,11 @@ export function clockTime(hm: string): Date {
 export const SCENE_H = 236;
 const CANVAS_PX = 136;
 
-// The widest weather card the Day view renders: 767px viewport less 2 x 24px
-// page padding = 719px. The narrowest: a 320px phone, 288px.
-export const CARD_WIDTHS = { narrowest: 288, widest: 719 };
+// The widest weather card the Day view renders: at 1023px, the last width
+// before the two-column layout, the card spans the trip content: 1023px less
+// the 96px Dock less 2 x 32px content padding = 863px. The narrowest: a 320px
+// phone, 288px.
+export const CARD_WIDTHS = { narrowest: 288, widest: 863 };
 export const canvasUnits = (cardPx: number) => ((cardPx - 4) * SCENE_H) / CANVAS_PX;
 export const SCATTER_W = Math.ceil(canvasUnits(CARD_WIDTHS.widest) / 20) * 20 + 40;
 

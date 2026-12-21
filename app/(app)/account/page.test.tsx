@@ -2,25 +2,19 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
 // account/page.tsx is an async server component that fans out to
-// listDevices (server/actions/devices) and listDigestSettingsForUser
-// (server/actions/digest). Both call requireUser() under the hood — mocking
-// @/lib/guards and @/lib/db (rather than the two server actions themselves)
-// lets the real actions run, so "requires a signed-in user" is a genuine
+// listDevices (server/actions/devices), which calls requireUser() under the
+// hood — mocking @/lib/guards and @/lib/db (rather than the server action
+// itself) lets the real action run, so "requires a signed-in user" is a genuine
 // assertion about the page's dependency chain, not just a marker mock saying
 // so. DevicesPanel is marker-mocked: its own behaviour is covered by
 // devices-panel.test.tsx, and it reads client-only local device state that
 // has no place in a server-component test.
 
 const requireUserMock = vi.hoisted(() =>
-  vi.fn().mockResolvedValue({ id: "user-1" }),
+  vi.fn().mockResolvedValue({ id: "user-1", email: "cam@example.com" }),
 );
+const listDevicesSpy = vi.hoisted(() => vi.fn());
 const pushSubscriptionFindManyMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
-const tripFindManyMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
-// Deliberately resolves to `null` by default: a brand-new deployment has no
-// CronHeartbeat row at all until the first authorized cron hit lands, and
-// getDispatcherHealth (server/actions/cron-health.ts) must render "never run"
-// rather than throw when that row is absent.
-const cronHeartbeatFindUniqueMock = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 // The Admin queue card (spec 2026-10-02 §C): two counts, Admins only.
 const accessRequestCountMock = vi.hoisted(() => vi.fn().mockResolvedValue(0));
 const feedbackNoteCountMock = vi.hoisted(() => vi.fn().mockResolvedValue(0));
@@ -44,6 +38,11 @@ const userFindUniqueMock = vi.hoisted(() =>
 );
 
 vi.mock("@/lib/guards", () => ({ requireUser: requireUserMock }));
+vi.mock("@/server/actions/devices", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/actions/devices")>();
+  listDevicesSpy.mockImplementation(actual.listDevices);
+  return { ...actual, listDevices: listDevicesSpy };
+});
 // PhoneExtras (Task 12, spec D4) pulls these in; stub them the same way
 // app/(app)/layout.test.tsx does, so this stays a server-component test of
 // AccountPage's own wiring, not of sign-out internals (each has its
@@ -54,8 +53,6 @@ vi.mock("@/lib/db", () => ({
   db: {
     user: { findUnique: userFindUniqueMock },
     pushSubscription: { findMany: pushSubscriptionFindManyMock },
-    trip: { findMany: tripFindManyMock },
-    cronHeartbeat: { findUnique: cronHeartbeatFindUniqueMock },
     accessRequest: { count: accessRequestCountMock },
     feedbackNote: { count: feedbackNoteCountMock },
     travellerDetails: { findUnique: travellerDetailsFindUniqueMock },
@@ -86,6 +83,9 @@ vi.mock("@/components/account/profile-card", () => ({
 import AccountPage, { metadata } from "./page";
 
 const ORIGINAL_ADMIN_EMAILS = process.env.ADMIN_EMAILS;
+const asAdmin = () => {
+  process.env.ADMIN_EMAILS = "cam@example.com";
+};
 
 afterEach(() => {
   if (ORIGINAL_ADMIN_EMAILS === undefined) delete process.env.ADMIN_EMAILS;
@@ -95,10 +95,8 @@ afterEach(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   delete process.env.ADMIN_EMAILS;
-  requireUserMock.mockResolvedValue({ id: "user-1" });
+  requireUserMock.mockResolvedValue({ id: "user-1", email: "cam@example.com" });
   pushSubscriptionFindManyMock.mockResolvedValue([]);
-  tripFindManyMock.mockResolvedValue([]);
-  cronHeartbeatFindUniqueMock.mockResolvedValue(null);
   accessRequestCountMock.mockResolvedValue(0);
   feedbackNoteCountMock.mockResolvedValue(0);
   travellerDetailsFindUniqueMock.mockResolvedValue(null);
@@ -135,13 +133,23 @@ describe("AccountPage", () => {
     expect(within(screen.getByRole("region", { name: "Your details" })).getByTestId("traveller-details-form")).toHaveTextContent("none");
   });
 
-  it("renders both section headings", async () => {
+  it("renders the Devices heading and no digest card", async () => {
+    asAdmin();
     const jsx = await AccountPage();
     render(jsx);
     expect(screen.getByText("Devices")).toBeInTheDocument();
-    expect(
-      screen.getByText("Which trips send you a digest"),
-    ).toBeInTheDocument();
+    expect(screen.queryByText("Which trips send you a digest")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Which trips send you a digest" })).toBeNull();
+  });
+
+  it("renders no dispatcher line for an Admin", async () => {
+    asAdmin();
+    render(await AccountPage());
+    expect(screen.queryByText(/digest/i)).toBeNull();
+    expect(screen.queryByText(/dispatcher/i)).toBeNull();
+    expect(screen.queryByText(/digests are not being sent/i)).toBeNull();
+    expect(screen.queryByText(/never run/i)).toBeNull();
+    expect(screen.queryByText("Which trips send you a digest")).toBeNull();
   });
 
   it("titles the page with a kit display h1", async () => {
@@ -153,9 +161,10 @@ describe("AccountPage", () => {
   });
 
   it("puts each panel in its own kit Card, named by its heading", async () => {
+    asAdmin();
     const jsx = await AccountPage();
     render(jsx);
-    for (const name of ["Devices", "Which trips send you a digest"]) {
+    for (const name of ["Devices", "Connected apps"]) {
       const region = screen.getByRole("region", { name });
       // Card's kit shape: 2px outline + hard shadow — not the old 1px border.
       expect(region.className).toMatch(/\bborder-2\b/);
@@ -164,15 +173,19 @@ describe("AccountPage", () => {
     }
   });
 
-  it("stacks Devices and Digests in the right column on desktop", async () => {
-    const jsx = await AccountPage();
-    render(jsx);
-    const right = screen.getByRole("region", { name: "Devices" }).parentElement!;
+  it("stacks Devices then Connected apps, and nothing else, in the right column on desktop", async () => {
+    asAdmin();
+    const { container } = render(await AccountPage());
+    const right = container.querySelector("[data-account-right]")!;
     expect(right.className).toMatch(/flex-col/);
-    expect(screen.getByRole("region", { name: "Which trips send you a digest" }).parentElement).toBe(right);
+    expect(Array.from(right.children).map((c) => c.getAttribute("aria-labelledby"))).toEqual([
+      "account-devices",
+      "account-connected-apps",
+    ]);
   });
 
-  it("lays You as a narrower left column with Devices and Digests stacked on the right from lg (Feedback cmumcobiy000104l71fkyacxo)", async () => {
+  it("lays You as a narrower left column with Devices on the right from lg (Feedback cmumcobiy000104l71fkyacxo)", async () => {
+    asAdmin();
     const jsx = await AccountPage();
     const { container } = render(jsx);
     const grid = container.querySelector("[data-account-grid]") as HTMLElement;
@@ -184,11 +197,11 @@ describe("AccountPage", () => {
     expect(grid.contains(you)).toBe(true);
     expect(grid.contains(right)).toBe(true);
     expect(right.querySelector('[aria-labelledby="account-devices"]')).not.toBeNull();
-    expect(right.querySelector('[aria-labelledby="account-digests"]')).not.toBeNull();
   });
 
   describe("Connected apps (TC-06 Task 6)", () => {
     it("sits in its own kit Card in the right column, straight after Devices", async () => {
+      asAdmin();
       const { container } = render(await AccountPage());
       const region = screen.getByRole("region", { name: "Connected apps" });
       expect(region.getAttribute("aria-labelledby")).toBe("account-connected-apps");
@@ -215,10 +228,23 @@ describe("AccountPage", () => {
     });
   });
 
-  it("renders the Devices panel", async () => {
-    const jsx = await AccountPage();
-    render(jsx);
+  it("an Admin sees the Devices card", async () => {
+    asAdmin();
+    render(await AccountPage());
+    expect(screen.getByRole("region", { name: "Devices" })).toBeInTheDocument();
     expect(screen.getByTestId("devices-panel")).toBeInTheDocument();
+    expect(listDevicesSpy).toHaveBeenCalledWith(null);
+  });
+
+  it("a Traveller who is not an Admin sees no Devices card", async () => {
+    const { container } = render(await AccountPage());
+    expect(screen.queryByText(/device/i)).toBeNull();
+    expect(screen.queryByTestId("devices-panel")).toBeNull();
+    expect(listDevicesSpy).not.toHaveBeenCalled();
+    const right = container.querySelector("[data-account-right]")!;
+    expect(Array.from(right.children).map((c) => c.getAttribute("aria-labelledby"))).toEqual([
+      "account-connected-apps",
+    ]);
   });
 
   it("renders the Profile card (Task 1) in its own kit Card", async () => {
@@ -230,7 +256,8 @@ describe("AccountPage", () => {
     expect(region.className).toMatch(/\bshadow-hard-2\b/);
   });
 
-  it("places the Profile card before the Devices/Digests grid", async () => {
+  it("places the Profile card before Devices", async () => {
+    asAdmin();
     const jsx = await AccountPage();
     const { container } = render(jsx);
     const you = screen.getByRole("region", { name: "You" });
@@ -245,23 +272,6 @@ describe("AccountPage", () => {
     expect(userFindUniqueMock).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "user-1" } }),
     );
-  });
-
-  it("renders an unchecked switch for a trip with the digest turned off", async () => {
-    tripFindManyMock.mockResolvedValue([
-      {
-        id: "trip-1",
-        name: "Europe Christmas 2026",
-        digestPreferences: [{ enabled: false }],
-      },
-    ]);
-
-    const jsx = await AccountPage();
-    render(jsx);
-
-    expect(
-      screen.getByRole("switch", { name: "Europe Christmas 2026" }),
-    ).not.toBeChecked();
   });
 
   it("requires a signed-in user before rendering either section", async () => {
@@ -297,79 +307,6 @@ describe("AccountPage", () => {
       const region = screen.getByRole("region", { name: "Phone shortcuts" });
       expect(within(region).getByRole("link", { name: /^admin$/i }).getAttribute("href")).toBe("/admin");
     });
-  });
-
-  it("renders 'never run' for a brand-new deployment with no CronHeartbeat row", async () => {
-    cronHeartbeatFindUniqueMock.mockResolvedValue(null);
-
-    const jsx = await AccountPage();
-    render(jsx);
-
-    expect(screen.getByText(/never run/)).toBeInTheDocument();
-    expect(screen.getByText(/digests are not being sent/i)).toBeInTheDocument();
-  });
-
-  it("renders the dispatcher's last-run time once a heartbeat exists", async () => {
-    // Both signals fresh — the genuinely healthy state. A row with lastRunAt
-    // but no lastSuccessAt is a different, unhealthy state (see the case
-    // below) and must not be mistaken for this one (CD-06 fix-round-1).
-    const now = new Date();
-    cronHeartbeatFindUniqueMock.mockResolvedValue({
-      id: "digest",
-      lastRunAt: now,
-      lastSuccessAt: now,
-    });
-
-    const jsx = await AccountPage();
-    render(jsx);
-
-    expect(screen.getByText(/last ran/)).toBeInTheDocument();
-    expect(screen.queryByText(/digests are not being sent/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/running, but/i)).not.toBeInTheDocument();
-  });
-
-  it("warns that nothing has been sent when lastRunAt is fresh but lastSuccessAt is stale", async () => {
-    // The route is running (lastRunAt fresh) but the dispatch loop has not
-    // completed in a while (lastSuccessAt stale) — CD-06's actual failure
-    // mode: a throw inside the scan leaves the route heartbeat healthy while
-    // zero Digests go out. This must render the real warning copy, not just
-    // the absence of the unrelated "digests are not being sent" phrase.
-    cronHeartbeatFindUniqueMock.mockResolvedValue({
-      id: "digest",
-      lastRunAt: new Date(),
-      lastSuccessAt: new Date("2020-01-01T00:00:00.000Z"),
-    });
-
-    const jsx = await AccountPage();
-    render(jsx);
-
-    expect(screen.getByText(/last ran/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/running, but nothing has been sent since/i),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/digests are not being sent/i)).not.toBeInTheDocument();
-  });
-
-  it("still renders the Devices card when the CronHeartbeat read fails", async () => {
-    // getDispatcherHealth swallows this today, so the page survives by
-    // construction — but nothing said so at page level. A refactor that let
-    // the throw out would take AccountPage's Promise.all, and with it the
-    // whole Devices list, down: exactly the panel a Traveller is on when
-    // working out why their Digests stopped (CD-13).
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    cronHeartbeatFindUniqueMock.mockRejectedValue(new Error("relation \"CronHeartbeat\" does not exist"));
-
-    const jsx = await AccountPage();
-    render(jsx);
-
-    expect(screen.getByText("Devices")).toBeInTheDocument();
-    expect(screen.getByTestId("devices-panel")).toBeInTheDocument();
-    expect(screen.getByText("Which trips send you a digest")).toBeInTheDocument();
-    // "Never run" is the honest answer when the heartbeat cannot be read.
-    expect(screen.getByText(/never run/i)).toBeInTheDocument();
-    expect(screen.getByText(/digests are not being sent/i)).toBeInTheDocument();
-
-    errorSpy.mockRestore();
   });
 
   describe("the Admin queue card (spec 2026-10-02 §C)", () => {

@@ -278,18 +278,6 @@ const COUNTRY_TO_TZ: Record<string, string> = {
   fj: "Pacific/Fiji",
 };
 
-/**
- * Best-effort timezone guesser from a country name or code.
- *
- * Normalises the input (trim, lowercase) and looks it up in the table.
- * Falls back to 'UTC' for unknown countries or when called without an argument.
- */
-export function guessTimezoneForCountry(country?: string | null): string {
-  if (!country) return "UTC";
-  const key = country.trim().toLowerCase();
-  return COUNTRY_TO_TZ[key] ?? "UTC";
-}
-
 /** The zone for a country code/name, or null when the table has no entry (never "UTC" as a guess). */
 export function timezoneForCountryOrNull(country?: string | null): string | null {
   if (!country) return null;
@@ -459,9 +447,9 @@ export function instantToZonedTime(
  *
  * It exists as a named function rather than an inline
  * `Intl.DateTimeFormat().resolvedOptions().timeZone` so the one thing that
- * decides when a Digest arrives can be stubbed in a test: a device that flew
- * from Brisbane to Vienna is exactly the case that has to be exercised, and it
- * cannot be by changing the test runner's clock. Server-side it answers the
+ * names the browser's zone can be stubbed in a test: a reader in another
+ * zone is exactly the case that has to be exercised, and it cannot be by
+ * changing the test runner's clock. Server-side it answers the
  * host's zone, which is meaningless — only call it from client code.
  */
 export function deviceTimeZone(): string | null {

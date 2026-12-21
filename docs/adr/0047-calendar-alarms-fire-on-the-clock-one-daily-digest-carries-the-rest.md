@@ -1,7 +1,7 @@
 # 0047 — Calendar Alarms fire on the clock; one daily Digest carries the rest
 
 ## Status
-Accepted (2026-09-16)
+Accepted (2026-09-16). Its Digest decisions are superseded by ADR 0088 (2026-12-21); its Alarm decisions stand.
 
 ## Context
 

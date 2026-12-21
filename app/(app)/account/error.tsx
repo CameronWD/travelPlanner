@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorPanel } from "@/components/ui/error-panel";
 
 /**
- * Error boundary for the Account page (devices + trip digest settings).
+ * Error boundary for the Account page.
  *
  * Catches unexpected errors thrown while rendering this route so the
  * Traveller sees a friendly recovery UI instead of the framework's default

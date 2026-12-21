@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { formatMoneyNarrow } from "@/lib/money/money";
-import { buildUpcomingPayments, paymentAmountLabel, paymentAmountParts, type UpcomingPaymentsInput } from "./upcoming-payments";
+import { buildUpcomingPayments, paymentAmountParts, type UpcomingPaymentsInput } from "./upcoming-payments";
 
 const cost = (o: Partial<UpcomingPaymentsInput["costs"][number]> & { id: string }): UpcomingPaymentsInput["costs"][number] => ({
   costMinor: 10000,
@@ -133,32 +133,6 @@ describe("home-currency amount", () => {
   it("treats a lower-case same currency as Home", () => {
     const r = run(cost({ id: "a", currency: "aud", dueDate: "2026-12-03" }));
     expect(r.homeMinor).toBe(10000);
-  });
-});
-
-describe("paymentAmountLabel", () => {
-  const fmt = (m: number, c: string) => `${c} ${m}`;
-
-  it("shows Home first with the own amount in brackets for a foreign cost", () => {
-    expect(paymentAmountLabel({ costMinor: 12000, currency: "EUR", homeMinor: 19800, homeCurrency: "AUD" }, fmt)).toBe("AUD 19800 (EUR 12000)");
-  });
-
-  it("falls back to the own amount with no Home amount", () => {
-    expect(paymentAmountLabel({ costMinor: 12000, currency: "EUR", homeMinor: null, homeCurrency: "AUD" }, fmt)).toBe("EUR 12000");
-  });
-
-  it("shows only the own amount when the currency is Home", () => {
-    expect(paymentAmountLabel({ costMinor: 10000, currency: "aud", homeMinor: 10000, homeCurrency: "AUD" }, fmt)).toBe("aud 10000");
-  });
-
-  it("shows the code on the original when its symbol matches the Home symbol", () => {
-    const label = paymentAmountLabel({ costMinor: 15000, currency: "USD", homeMinor: 24750, homeCurrency: "AUD" }, formatMoneyNarrow);
-    expect(label.replace(/\u00a0/g, " ")).toBe("$247.50 (USD 150.00)");
-  });
-
-  it("keeps the symbol on the original when it differs from the Home symbol", () => {
-    const label = paymentAmountLabel({ costMinor: 12000, currency: "EUR", homeMinor: 19800, homeCurrency: "AUD" }, formatMoneyNarrow);
-    expect(label.replace(/\u00a0/g, " ")).toBe("$198.00 (€120.00)");
   });
 });
 

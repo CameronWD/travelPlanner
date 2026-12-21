@@ -2,7 +2,7 @@
 
 Everything here is the human (account/secret/click) work. The code is already wired:
 Postgres via `@prisma/adapter-pg`, R2 via the `r2` storage driver, migrations via
-`prisma migrate deploy` in the Vercel build, and reminders via a GitHub Actions cron.
+`prisma migrate deploy` in the Vercel build, and the daily Trip purge and Surprise reveal via a GitHub Actions cron.
 
 ## 0. Generate secrets (local shell)
 
@@ -523,12 +523,12 @@ Steps 1 and 2 are safe to do any time before the switch; step 4 is the switch.
    In a browser and on the dashboards: Google sign-in on both hosts; a Sign-in link email
    arrives from `signin@teepeeapp.com` with a `teepeeapp.com` callback; Trip Settings →
    Sharing → Copy gives a `teepeeapp.com` URL and an old `teepee.camxanhq.com` share link
-   still opens; Actions → Digest cron → Run workflow logs HTTP 200; one Feedback note written
+   still opens; Actions → Purge trips cron → Run workflow logs HTTP 200; one Feedback note written
    on `beta.teepeeapp.com` shows the **Beta** chip.
 
 ### Things that are not bugs
 
-- **The GitHub `APP_URL` variable is not optional.** The Digest cron's `curl` does not follow
+- **The GitHub `APP_URL` variable is not optional.** The purge cron's `curl` does not follow
   redirects, and would drop its bearer token across hosts if it did. Left on the old host it
   gets a 301, the job fails on any non-2xx (§5), so GitHub emails the owner.
 - **A new origin costs every Traveller once.** Sign in again (cookies are per host). A PWA
@@ -1018,12 +1018,38 @@ activities are gone. To have Claude check a plan or read a booking, use the Clau
 connection." in `lib/release-notes.ts`, as §4q describes: set its `publishedAt` to the time of
 the merge, already in the past when the test suite runs and later than every other note's.
 
-After the deploy is live, `ANTHROPIC_API_KEY`, `AI_MODEL`, `REVIEW_MODEL_STANDARD` and
-`REVIEW_MODEL_DEEP` can be removed from the Vercel project. Nothing in the code reads them.
+After the deploy is live, `ANTHROPIC_API_KEY` can be removed from the Vercel project.
+`AI_MODEL`, `REVIEW_MODEL_STANDARD` and `REVIEW_MODEL_DEEP` were never set there.
 
 Rolling back: reverting this branch's code is safe for the database, since nothing was
 migrated. Rolling code back after the drop migration has run is not possible without
 restoring the tables and the column, so roll forward.
+
+## 4q-4. 2026-12-21 Third cuts: the Digest (`chore/cut-digest`) — deploy order
+
+This branch carries no migration.
+
+`prisma/schema.prisma` on this branch no longer declares `DigestPreference`, `DigestDispatch`,
+`CronHeartbeat` or `PushSubscription.timezone`, while the database still has all of them. That
+mismatch is intended: the code deploy leaves them in the database on purpose. The new build
+neither reads nor writes them, so either order between `main`, beta and a preview is safe.
+
+Before this branch is merged, re-date the Release note "The Digest is gone" in
+`lib/release-notes.ts`, as §4q describes: set its `publishedAt` to the time of the merge,
+already in the past when the test suite runs and later than every other note's.
+
+Rolling back: reverting this branch's code is safe for the database, since nothing was
+migrated, until the held drop branch `chore/cut-digest-drop-columns` has run.
+
+That drop branch must not merge until all of these hold:
+
+1. `main` has been live on this branch's code for a few quiet days.
+2. Beta and every live preview also run the new code. They share the production database
+   (§4d) and do not migrate, and the old code reads these tables and the `timezone` column, so
+   it would fail once they are gone.
+3. The owner gives a fresh yes.
+
+After the deploy is live, `ANTHROPIC_API_KEY` can be removed from the Vercel project.
 
 ## 4r. 2026-12-15 Share visits (`feat/share-visits`) — deploy order
 
@@ -1095,85 +1121,34 @@ Feedback notes `cmxpzlyqr000108l0mmpll74o`, `cmxpzmm3t000008l5wiby88te` and
 `cmxpznu5l000108jtmw9x0el6` are resolved only after Cam confirms the deploy is live, not on
 the branch.
 
-## 5. GitHub Actions cron (reminder delivery)
+## 5. GitHub Actions cron (Trip purge and Surprise reveal)
 
 In the GitHub repo settings:
 - **Secrets and variables → Actions → Secrets:** add `CRON_SECRET` (same value as Vercel).
 - **Variables:** add `APP_URL` = `https://teepeeapp.com` (no trailing slash — §4e says why this must move with the host).
 
-> **Note:** Land the cron route rename away from the Digest run hours (minute 17 of the hours above): GitHub reads the
-> workflow from `main` at schedule time, Vercel needs a minute or two to deploy, and a run
-> inside that gap 404s and costs one Digest.
-
-The `Digest cron` workflow then pings `/api/cron/digest` at eleven fixed UTC hours,
-at minute 17: **00, 06, 07, 10, 11, 13, 14, 19, 20, 21 and 23**
-(`17 0,6,7,10,11,13,14,19,20,21,23 * * *`). The schedule is
-deliberately not "every N minutes": each run asks the route to dispatch only to subscribers
-whose *local* hour is inside the morning (06–08) or evening (20–22) window, so the hours
-exist to land at least two runs inside each window for every zone we serve (Brisbane,
-Makassar, Bangkok, London, Dublin, Berlin, Paris, Rome). The table of where each run lands
-is in the header of `.github/workflows/digest-cron.yml`.
-
-An "absorbed" run sends nothing: the dispatch ledger is keyed (user, trip, local date,
-slot), so the second run inside a window is a no-op. That redundancy is deliberate cover
-for a GitHub run delayed past its hour or dropped.
-
-Trigger it once manually (Actions tab → Digest cron → Run workflow) to confirm it
-returns 200. `lib/digest-schedule.test.ts` holds this schedule against the route's windows,
-so removing an hour fails the suite rather than silently cutting a zone off.
-
-**Limitation — the schedule is not universal.** Because the UTC hours are fixed and the
-filter is a whole local hour, only zones whose offset lines one of those hours up with the
-06–08 or 20–22 local window are served. Two cases to know about:
-
-- **Whole-hour zones we do not cover yet.** UTC+10 is the near miss and the reason the
-  10:00Z run exists: `Australia/Brisbane` never observes daylight saving, and
-  `Australia/Sydney` is UTC+10 (AEST) for roughly seven months of the year. Without
-  10:00Z, both get a morning Digest and **never the 8pm one** — the part of the feature
-  people actually notice. Any other whole-hour offset needs the same check before a
-  traveller relies on it.
-- **Half-hour zones cost one more hour — not a code change.** `Asia/Kolkata` (UTC+5:30)
-  and `Asia/Kathmandu` (UTC+5:45) land in no window on the hours above, so today they
-  get no Digest at all. But the filter reads the subscriber's local **hour**, and a half
-  hour of offset does not move it out of one: a run at **15:00Z** is 20:30 in Kolkata and
-  20:45 in Kathmandu — hour 20 either way, already inside the evening window. So a
-  half-hour zone is served exactly like any other, by adding its hour.
-  `lib/digest-schedule.test.ts` asserts both halves of that.
-
-Supporting a new zone means adding the matching UTC hour(s) to the `cron:` list in
-`.github/workflows/digest-cron.yml` — there is no fallback that covers them
-automatically. That is the whole job, for whole-hour and half-hour zones alike; the window
-logic in `lib/digest-schedule.ts` never needs to change.
-
-A device on a zone this schedule misses is told so in the Trip's **Settings → Digest**
-panel, which judges the stored zone against these same hours via `servedSlotsForZone`.
-There is still nothing in the cron logs — the run considers the device and simply matches
-no window — so the panel is the only place it surfaces.
+`.github/workflows/purge-trips-cron.yml` is the only scheduled job. It hits
+`/api/cron/purge-trips` once a day (`17 3 * * *`). The route does two things: it
+hard-deletes Trips that have sat in Recently deleted past their 30-day Restore window
+(ADR 0067), and it reveals every Surprise that is over (ADR 0072, ADR 0088). A Surprise that
+ended yesterday is revealed by the next run, and a reveal that fails does not stop the
+purge. Trigger it once manually (Actions tab → Purge trips cron → Run workflow) to confirm it
+returns 200.
 
 **Set all four VAPID variables in Vercel *before* the first deploy** —
 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` and
-`NEXT_PUBLIC_VAPID_PUBLIC_KEY` (step 4's table). `NEXT_PUBLIC_*` values are inlined into
-the client bundle **at build time**, so adding `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in the
-dashboard after a deploy does nothing until you redeploy: the Enable button keeps
-reporting that notifications need setup even though the server-side keys are present.
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY` (step 4's table). They are used for push to an Admin's
+Devices (error reports, access requests, Feedback notes at Needs review). `NEXT_PUBLIC_*`
+values are inlined into the client bundle **at build time**, so adding
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY` in the dashboard after a deploy does nothing until you
+redeploy: the Enable button keeps reporting that push needs setup even though the
+server-side keys are present.
 
-**The `CronHeartbeat` table must exist before this route runs.** The
-`20260920000000_cron_heartbeat` migration adds it — a single row, stamped with
-`lastRunAt` on every authorized cron hit whether or not a Digest was actually
-sent, so the Account page can tell a genuinely quiet week apart from a
-dispatcher that has stopped running at all (a `DigestDispatch` row only exists
-when something was sent, so it cannot answer that question). Apply this
-migration in the same deploy as the rest of the schema; there is nothing
-route-specific to configure beyond that. Until the first authorized cron hit
-lands against the deployed table — including on a brand-new deployment where
-no row has ever been written — the Account page reads it as "never run",
-which is correct and expected, not a bug to chase.
-
-**Purge trips cron.** `.github/workflows/purge-trips-cron.yml` hits
-`/api/cron/purge-trips` once a day (`17 3 * * *`) to hard-delete Trips that
-have sat in Recently deleted past their 30-day Restore window (ADR 0067). It
-reuses the same `CRON_SECRET` Secret and `APP_URL` Variable as the Digest
-cron above — there is nothing new to set.
+The `DigestPreference`, `DigestDispatch` and `CronHeartbeat` tables and the
+`PushSubscription.timezone` column are no longer declared in `schema.prisma` and nothing
+reads or writes them. The database keeps them, with their rows, until a held drop branch is
+merged. It merges only after `main` has been live a few quiet days, beta and every preview
+run the new code, and Cam gives a fresh yes.
 
 ## 5b. Database backups — who can download the dump
 

@@ -47,7 +47,6 @@ const NOW = new Date("2026-09-17T10:00:00.000Z");
 const device = (over: Partial<DeviceSummary> = {}): DeviceSummary => ({
   id: "sub-1",
   label: "iPhone",
-  timezone: "Australia/Brisbane",
   subscribedAt: new Date("2026-09-01T00:00:00.000Z"),
   lastSeenAt: new Date("2026-09-17T09:00:00.000Z"),
   isThisDevice: true,
@@ -81,8 +80,9 @@ describe("DevicesPanel", () => {
     listDevicesMock.mockResolvedValue(initial);
     render(<DevicesPanel now={NOW} initial={initial} />);
     expect(await screen.findByText(/iPhone/)).toBeInTheDocument();
-    expect(screen.getByText(/Australia\/Brisbane/)).toBeInTheDocument();
-    expect(screen.getByText(/seen 1 hour ago/)).toBeInTheDocument();
+    expect(screen.getByText(/seen 1 hour ago/i)).toBeInTheDocument();
+    expect(screen.queryByText("Australia/Brisbane")).toBeNull();
+    expect(screen.queryByText(/timezone/i)).toBeNull();
   });
 
   it("calls out a stale device without offering to delete it for you", async () => {
@@ -91,7 +91,7 @@ describe("DevicesPanel", () => {
     ];
     listDevicesMock.mockResolvedValue(initial);
     render(<DevicesPanel now={NOW} initial={initial} />);
-    expect(await screen.findByText(/unseen since 20 Aug 2026/)).toBeInTheDocument();
+    expect(await screen.findByText(/unseen since 20 Aug 2026/i)).toBeInTheDocument();
   });
 
   // THE regression test for this whole plan. A Traveller with a device on file
@@ -135,7 +135,7 @@ describe("DevicesPanel", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("says so when this browser has blocked digests", async () => {
+  it("says so when the device has blocked push", async () => {
     readLocalDeviceStateMock.mockResolvedValue({
       permission: "denied",
       endpoint: null,
@@ -335,6 +335,75 @@ describe("DevicesPanel", () => {
     consoleErrorSpy.mockRestore();
   });
 
+  it("starts each sub-line with a capital, whether or not it is this device", async () => {
+    const initial = [
+      device({ id: "sub-1", label: "iPhone", isThisDevice: true }),
+      device({ id: "sub-2", label: "Mac", isThisDevice: false }),
+    ];
+    listDevicesMock.mockResolvedValue(initial);
+    render(<DevicesPanel now={NOW} initial={initial} />);
+    expect(await screen.findByText("This device · seen 1 hour ago")).toBeInTheDocument();
+    expect(screen.getByText("Seen 1 hour ago")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["needs install", { permission: "default", needsInstall: true }, true, /iPhone only sends a push to an installed app/],
+    ["blocked", { permission: "denied", needsInstall: false }, true, /This device has blocked push/],
+    ["unsupported", { permission: "unsupported", needsInstall: false }, true, /This browser can.t receive a push\./],
+    ["unconfigured", { permission: "default", needsInstall: false }, false, /Push isn.t set up yet/],
+  ] as const)("says push, never digest, when %s", async (_name, state, configured, copy) => {
+    readLocalDeviceStateMock.mockResolvedValue({ ...state, endpoint: null, keys: null });
+    isPushConfiguredMock.mockReturnValue(configured);
+    const { container } = render(<DevicesPanel now={NOW} initial={[]} />);
+    expect(await screen.findByText(copy)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/digest/i);
+  });
+
+  it("names the unconfigured button Push unavailable", async () => {
+    isPushConfiguredMock.mockReturnValue(false);
+    readLocalDeviceStateMock.mockResolvedValue({
+      permission: "default",
+      endpoint: null,
+      keys: null,
+      needsInstall: false,
+    });
+    render(<DevicesPanel now={NOW} initial={[]} />);
+    expect(await screen.findByRole("button", { name: "Push unavailable" })).toBeDisabled();
+  });
+
+  it("says push, never digest, when enabling fails", async () => {
+    readLocalDeviceStateMock.mockResolvedValue({
+      permission: "default",
+      endpoint: null,
+      keys: null,
+      needsInstall: false,
+    });
+    subscribeThisDeviceMock.mockResolvedValueOnce({ ok: false });
+    const user = (await import("@testing-library/user-event")).default.setup({
+      advanceTimers: vi.advanceTimersByTime,
+    });
+    const { container } = render(<DevicesPanel now={NOW} initial={[]} />);
+    await user.click(await screen.findByRole("button", { name: /enable on this device/i }));
+    expect(await screen.findByText(/Couldn.t enable push on this device/)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/digest/i);
+  });
+
+  it("says push, never digest, after removing another device", async () => {
+    const initial = [device({ isThisDevice: false })];
+    listDevicesMock.mockResolvedValue(initial);
+    const user = (await import("@testing-library/user-event")).default.setup({
+      advanceTimers: vi.advanceTimersByTime,
+    });
+    const { container } = render(<DevicesPanel now={NOW} initial={initial} />);
+    await user.click(await screen.findByRole("button", { name: /remove/i }));
+    expect(
+      await screen.findByText(
+        "Removed. If that device still has permission, it comes back next time it opens. Remove it there to stop it.",
+      ),
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/digest/i);
+  });
+
   it("never renders the word notification", async () => {
     const initial = [device()];
     listDevicesMock.mockResolvedValue(initial);
@@ -363,9 +432,7 @@ describe("DevicesPanel", () => {
       const title = await screen.findByText("iPhone");
       const row = title.closest('[data-slot="list-row"]');
       expect(row).not.toBeNull();
-      // Timezone + last-seen move to the row's sub line.
-      expect(row!.textContent).toMatch(/Australia\/Brisbane/);
-      expect(row!.textContent).toMatch(/seen 1 hour ago/);
+      expect(row!.textContent).toMatch(/seen 1 hour ago/i);
       // Old shape was a 1px `rounded-md border border-border` box per device.
       expect(row!.closest(".border.border-border")).toBeNull();
     });

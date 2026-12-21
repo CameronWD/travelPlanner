@@ -1,13 +1,11 @@
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { reconcileDeviceMock, deviceTimeZoneMock } = vi.hoisted(() => ({
+const { reconcileDeviceMock } = vi.hoisted(() => ({
   reconcileDeviceMock: vi.fn().mockResolvedValue({ known: true, healed: false }),
-  deviceTimeZoneMock: vi.fn(() => "Australia/Brisbane"),
 }));
 
 vi.mock("@/server/actions/devices", () => ({ reconcileDevice: reconcileDeviceMock }));
-vi.mock("@/lib/tz", () => ({ deviceTimeZone: deviceTimeZoneMock }));
 
 import { DeviceSync } from "@/components/account/device-sync";
 
@@ -44,14 +42,13 @@ afterEach(() => {
 });
 
 describe("DeviceSync", () => {
-  it("reports a live subscription with its zone", async () => {
+  it("reports a live subscription", async () => {
     stubPush(LIVE);
     render(<DeviceSync />);
     await waitFor(() =>
       expect(reconcileDeviceMock).toHaveBeenCalledWith({
         endpoint: "https://web.push.apple.com/AAA",
         keys: { p256dh: "p", auth: "a" },
-        timezone: "Australia/Brisbane",
         userAgent: expect.any(String),
       }),
     );
@@ -117,27 +114,13 @@ describe("DeviceSync", () => {
 
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ["Date"] });
-      deviceTimeZoneMock.mockReturnValue("Australia/Brisbane");
     });
 
     afterEach(() => {
       vi.useRealTimers();
     });
 
-    it("reports again when the zone has changed", async () => {
-      stubPush(LIVE);
-      render(<DeviceSync />);
-      await waitFor(() => expect(reconcileDeviceMock).toHaveBeenCalledTimes(1));
-
-      deviceTimeZoneMock.mockReturnValue("Europe/Paris");
-      showApp();
-      await waitFor(() => expect(reconcileDeviceMock).toHaveBeenCalledTimes(2));
-      expect(reconcileDeviceMock).toHaveBeenLastCalledWith(
-        expect.objectContaining({ timezone: "Europe/Paris" }),
-      );
-    });
-
-    it("reports again after more than 6 hours in the same zone", async () => {
+    it("reports again after more than 6 hours", async () => {
       stubPush(LIVE);
       render(<DeviceSync />);
       await waitFor(() => expect(reconcileDeviceMock).toHaveBeenCalledTimes(1));
@@ -147,7 +130,7 @@ describe("DeviceSync", () => {
       await waitFor(() => expect(reconcileDeviceMock).toHaveBeenCalledTimes(2));
     });
 
-    it("does not report again for the same zone within 6 hours", async () => {
+    it("does not report again within 6 hours", async () => {
       stubPush(LIVE);
       render(<DeviceSync />);
       await waitFor(() => expect(reconcileDeviceMock).toHaveBeenCalledTimes(1));
@@ -163,7 +146,7 @@ describe("DeviceSync", () => {
       render(<DeviceSync />);
       await waitFor(() => expect(reconcileDeviceMock).toHaveBeenCalledTimes(1));
 
-      deviceTimeZoneMock.mockReturnValue("Europe/Paris");
+      vi.setSystemTime(Date.now() + 6 * 60 * 60 * 1000 + 1000);
       Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
       act(() => {
         document.dispatchEvent(new Event("visibilitychange"));

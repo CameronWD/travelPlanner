@@ -36,11 +36,11 @@ const STUB_SUB = {
 
 const STUB_PAYLOAD = JSON.stringify({ title: "Test", body: "Body", url: "/" });
 
-describe("buildDigestPayload", () => {
+describe("buildPushPayload", () => {
   it("returns a JSON string with title, body, url", async () => {
     // Reset env to ensure clean import
-    const { buildDigestPayload } = await import("@/lib/push");
-    const result = buildDigestPayload({
+    const { buildPushPayload } = await import("@/lib/push");
+    const result = buildPushPayload({
       title: "Flight reminder",
       body: "Board in 1h",
       url: "/trips/abc/today",
@@ -53,9 +53,19 @@ describe("buildDigestPayload", () => {
     });
   });
 
+  it("gives the same payload an Admin push has always had", async () => {
+    const { buildPushPayload } = await import("@/lib/push");
+    expect(buildPushPayload({ title: "T", body: "B", url: "/admin" })).toBe(
+      '{"title":"T","body":"B","url":"/admin"}',
+    );
+    expect(
+      JSON.parse(buildPushPayload({ title: "T", body: "B", url: "/admin" })),
+    ).toEqual({ title: "T", body: "B", url: "/admin" });
+  });
+
   it("serialises correctly for non-ASCII strings", async () => {
-    const { buildDigestPayload } = await import("@/lib/push");
-    const result = buildDigestPayload({
+    const { buildPushPayload } = await import("@/lib/push");
+    const result = buildPushPayload({
       title: "日本語タイトル",
       body: "Hello 🌏",
       url: "/trips/jp",

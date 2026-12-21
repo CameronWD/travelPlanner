@@ -107,6 +107,10 @@ vi.mock("@/server/actions/feedback", () => ({
   addFeedbackPicture: vi.fn(),
 }));
 
+vi.mock("@/components/account/device-sync", () => ({
+  DeviceSync: () => <div data-testid="device-sync" />,
+}));
+
 vi.mock("@/components/usage/usage-recorder", () => ({
   UsageRecorder: ({ userId }: { userId: string }) => <div data-testid="usage-recorder" data-user-id={userId} />,
 }));
@@ -208,6 +212,17 @@ describe("AppLayout", () => {
     render(await AppLayout({ children: <div>page</div> }));
     expect(screen.getAllByTestId("usage-recorder")).toHaveLength(1);
     expect(screen.getByTestId("usage-recorder")).toHaveAttribute("data-user-id", "user-1");
+  });
+
+  it("DeviceSync is not mounted for a Traveller who is not an Admin", async () => {
+    render(await AppLayout({ children: <div>page</div> }));
+    expect(screen.queryByTestId("device-sync")).toBeNull();
+  });
+
+  it("mounts DeviceSync once for an Admin", async () => {
+    process.env.ADMIN_EMAILS = "alice@example.com";
+    render(await AppLayout({ children: <div>page</div> }));
+    expect(screen.getAllByTestId("device-sync")).toHaveLength(1);
   });
 
   it("renders the Teepee wordmark link when authenticated", async () => {

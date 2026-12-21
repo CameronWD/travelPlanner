@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { buildDigestPayload, sendPush, type SendPushResult } from "@/lib/push";
+import { buildPushPayload, sendPush, type SendPushResult } from "@/lib/push";
 
 /**
  * Notify the operator in-app. Operator notifications stay on web-push and
@@ -122,7 +122,7 @@ export async function notifyAdmins(
       return;
     }
 
-    const payload = buildDigestPayload({ title, body, url });
+    const payload = buildPushPayload({ title, body, url });
 
     const results = await Promise.allSettled(
       subscriptions.map(async (sub) => ({
@@ -145,9 +145,9 @@ export async function notifyAdmins(
       })),
     );
 
-    // Prune subscriptions sendPush reports as permanently gone (404/410),
-    // same as lib/digest-dispatch.ts — otherwise a stale admin Device is
-    // retried, and separately timed out, on every future notification.
+    // Prune subscriptions sendPush reports as permanently gone (404/410) —
+    // otherwise a stale admin Device is retried, and separately timed out, on
+    // every future notification.
     const goneIds = results
       .filter((r) => r.status === "fulfilled")
       .map((r) => (r as PromiseFulfilledResult<{ id: string; outcome: PushOutcome }>).value)
