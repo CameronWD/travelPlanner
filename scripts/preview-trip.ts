@@ -788,7 +788,7 @@ async function main() {
       console.log(`  ${model.padEnd(15)} ${String(c.copied).padStart(4)} / ${c.skippedSurprise} / ${c.skippedOther}`);
     }
     console.log(`  Surprise Stops copied as outside only: ${surpriseStops.length}`);
-    console.log("  Not copied by design: Attachments, Notes, Votes, Activity, Reviews/Findings, Reminders, Share links, Invites, Feedback, Push/Digest, TravelTime, JournalEntries, FlagDismissals, cover photo");
+    console.log("  Not copied by design: Attachments, Notes, Votes, Activity, Reviews/Findings, Reminders, Share links, Invites, Feedback, Push, TravelTime, JournalEntries, FlagDismissals, cover photo");
 
     console.log("\nStops (shifted):");
     const sortedStops = [...plan.stops].sort((a, b) => a.sortOrder - b.sortOrder);

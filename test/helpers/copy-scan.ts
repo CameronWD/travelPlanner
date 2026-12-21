@@ -26,7 +26,7 @@ function normalizeWhitespace(text: string): string {
  * "—" — a template with interpolations has no single "whole text" a segment
  * could stand in for, so a lone dash there is a separator between
  * interpolated values (the same shape as the JSX sibling case), not a
- * placeholder (fix round 1, live miss: lib/digest.ts). A dash sitting next
+ * placeholder (fix round 1, a live miss). A dash sitting next
  * to other text is never exempt either way, even once normalized.
  */
 function rulesFor(text: string, allowLoneDashPlaceholder: boolean): CopyViolation["rule"][] {

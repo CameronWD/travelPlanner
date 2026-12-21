@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * Tests for notifyAdmins (lib/admin-notify.ts).
  *
- * `sendPush` is a spy, but the real `buildDigestPayload` runs (same pattern
- * as lib/digest-dispatch.test.ts) so the JSON payload a Device would receive
- * is asserted end to end. This must never throw, regardless of what's
- * missing — no admin, no Device, no VAPID config, a rejecting query, a
- * rejecting or stalling sendPush call — because it is called from the
+ * `sendPush` is a spy, but the real `buildDigestPayload` runs so the JSON
+ * payload a Device would receive is asserted end to end. This must never
+ * throw, regardless of what's missing — no admin, no Device, no VAPID
+ * config, a rejecting query, a rejecting or stalling sendPush call —
+ * because it is called from the
  * sign-in path and from error-reporting paths, none of which may fail (or
  * hang) because a push notice couldn't be delivered.
  */

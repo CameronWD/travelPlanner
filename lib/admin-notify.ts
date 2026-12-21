@@ -145,9 +145,9 @@ export async function notifyAdmins(
       })),
     );
 
-    // Prune subscriptions sendPush reports as permanently gone (404/410),
-    // same as lib/digest-dispatch.ts — otherwise a stale admin Device is
-    // retried, and separately timed out, on every future notification.
+    // Prune subscriptions sendPush reports as permanently gone (404/410) —
+    // otherwise a stale admin Device is retried, and separately timed out, on
+    // every future notification.
     const goneIds = results
       .filter((r) => r.status === "fulfilled")
       .map((r) => (r as PromiseFulfilledResult<{ id: string; outcome: PushOutcome }>).value)

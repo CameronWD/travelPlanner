@@ -55,7 +55,7 @@ describe("reportError", () => {
     dbMock.errorReport.findUnique.mockResolvedValue(null);
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await reportError(new Error("boom"), { route: "/api/cron/digest", source: "server" });
+    await reportError(new Error("boom"), { route: "/api/cron/purge-trips", source: "server" });
 
     expect(dbMock.errorReport.create).toHaveBeenCalled();
     expect(notifyAdminsMock).toHaveBeenCalledTimes(1);
@@ -65,7 +65,7 @@ describe("reportError", () => {
     dbMock.errorReport.findUnique.mockResolvedValue({ id: "e1", count: 4 });
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await reportError(new Error("boom"), { route: "/api/cron/digest", source: "server" });
+    await reportError(new Error("boom"), { route: "/api/cron/purge-trips", source: "server" });
 
     expect(dbMock.errorReport.create).not.toHaveBeenCalled();
     expect(dbMock.errorReport.update).toHaveBeenCalled();
@@ -169,7 +169,7 @@ describe("reportError", () => {
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await reportError(new Error("boom"), {
-      route: "/api/cron/digest",
+      route: "/api/cron/purge-trips",
       source: "server",
       userId: "user-1",
       digest: "abc123",
@@ -179,7 +179,7 @@ describe("reportError", () => {
       expect.objectContaining({
         data: expect.objectContaining({
           message: "boom",
-          route: "/api/cron/digest",
+          route: "/api/cron/purge-trips",
           source: "server",
           userId: "user-1",
           digest: "abc123",

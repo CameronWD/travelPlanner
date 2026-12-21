@@ -85,11 +85,3 @@ export function paymentAmountParts(
   const originalFormat = currencySymbol(p.currency) === currencySymbol(p.homeCurrency) ? formatMoney : format;
   return { main: format(p.homeMinor, p.homeCurrency), original: originalFormat(p.costMinor, p.currency) };
 }
-
-export function paymentAmountLabel(
-  p: { costMinor: number; currency: string; homeMinor: number | null; homeCurrency: string },
-  format: (amountMinor: number, currency: string) => string,
-): string {
-  const { main, original } = paymentAmountParts(p, format);
-  return original === null ? main : `${main} (${original})`;
-}

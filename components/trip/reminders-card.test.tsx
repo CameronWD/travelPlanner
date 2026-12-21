@@ -415,25 +415,6 @@ describe("RemindersCard Stop chip (Task 7: a Reminder about a Stop)", () => {
   });
 });
 
-describe("RemindersCard Digest opt-in", () => {
-  // The Digest opt-in lives on the Trip's Settings page, not on this card.
-  it("does not render an enable-notifications control", () => {
-    render(
-      <RemindersCard
-        tripId="trip-1"
-        today={TODAY}
-        reminders={[reminderItem({ id: "r1", title: "Pack", date: "2026-11-29", stopId: null, stopName: null })]}
-      />,
-    );
-    // Assert the absence of the specific control, not of any copy containing
-    // "enable" — a broad matcher would make queryByText throw on multiple
-    // matches instead of failing cleanly once the card's wording grows.
-    expect(
-      screen.queryByRole("button", { name: "Enable trip reminders" }),
-    ).not.toBeInTheDocument();
-  });
-});
-
 describe("RemindersCard readable widths", () => {
   it("keeps the open add form to max-w-md", async () => {
     render(<RemindersCard tripId="trip-1" today={TODAY} reminders={[]} />);
