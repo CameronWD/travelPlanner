@@ -129,7 +129,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   {
     id: "account",
     title: "You, on Account",
-    blurb: "Your photo, your name, your devices and which trips send you a digest.",
+    blurb: "Your photo and your name.",
     group: "everyday",
   },
   {
@@ -177,7 +177,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   {
     id: "home-screen",
     title: "Put Teepee on your Home Screen",
-    blurb: "Install it from your phone's browser, and why an iPhone needs this for the Digest.",
+    blurb: "Install it from your phone's browser.",
     group: "advanced",
   },
   {
@@ -384,8 +384,6 @@ export const GUIDE_UI_STRINGS = [
   "Change photo",
   "Reposition",
   "Display name",
-  "Enable on this device",
-  "Which trips send you a digest",
   // Feedback
   "What's on your mind?",
   "Won't fix",

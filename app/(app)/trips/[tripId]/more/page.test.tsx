@@ -114,7 +114,7 @@ describe("the trip's More page", () => {
       "Things to tick off before and during",
       "Tickets, bookings and documents",
       "What everyone’s changed",
-      "Travellers, sharing, digests and details",
+      "Travellers, sharing and details",
     ]) {
       expect(screen.getByText(line)).toBeInTheDocument();
     }

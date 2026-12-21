@@ -7,7 +7,6 @@ import { requireTripAccess } from "@/lib/guards";
 import { isAdminEmail } from "@/lib/admin";
 import { listShareLinks } from "@/server/actions/share";
 import { getCalendarFeed } from "@/server/actions/calendar-feed";
-import { getDigestSettings } from "@/server/actions/digest";
 import {
   Card,
   CardContent,
@@ -20,7 +19,6 @@ import { InvitePanel } from "@/components/trip/settings/invite-panel";
 import { TravellerDetailsList } from "@/components/trip/settings/traveller-details-list";
 import { ShareLinksPanel } from "@/components/trip/settings/share-links-panel";
 import { CalendarFeedPanel } from "@/components/trip/settings/calendar-feed-panel";
-import { DigestPanel } from "@/components/trip/settings/digest-panel";
 import { DrivingEstimatesPanel } from "@/components/trip/settings/driving-estimates-panel";
 import { DangerZone } from "@/components/trip/settings/danger-zone";
 import { DuplicateTripDialog } from "@/components/trip/duplicate-trip-dialog";
@@ -40,14 +38,14 @@ export const metadata: Metadata = { title: "Settings" };
  * right). Exported for tests.
  *
  * The DOM keeps the phone order (I-4): Details, Travellers, Sharing,
- * Calendar feed, Offline, Digest, More settings (Packing
+ * Calendar feed, Offline, More settings (Packing
  * lists, Driving estimates), Danger zone. The two multi-card groups
  * are `contents` below lg (so every card is a direct one-column grid item)
  * and flex columns from lg.
  *
  * The columns interleave in the DOM, so from lg each slot spans a staggered
  * run of four content-sized rows: Details r1 | Travellers+Sharing r1–2,
- * Offline+Digest+More r2–4 | Danger zone r3. Grid sizing grows a spanned
+ * Offline+More r2–4 | Danger zone r3. Grid sizing grows a spanned
  * row only while it has room under its growth limit, so row 2 ends where
  * the right group ends and the empty row 4 absorbs the left group's extra:
  * neither column opens a gap beside a taller card in the other.
@@ -116,11 +114,10 @@ export default async function SettingsPage({
 
   if (!trip) notFound();
 
-  const [slug, shareLinks, calendarFeed, digestSettings] = await Promise.all([
+  const [slug, shareLinks, calendarFeed] = await Promise.all([
     tripSlugFor(tripId),
     listShareLinks(tripId),
     getCalendarFeed(tripId),
-    getDigestSettings(tripId),
   ]);
 
   return (
@@ -251,16 +248,6 @@ export default async function SettingsPage({
               <div className="mt-3">
                 <SavedForOffline tripId={tripId} />
               </div>
-            </CardContent>
-          </Card>
-          {/* ── Digest — the app's own outward push, above the Calendar feed
-              card because the two are the trip's outward-delivery sections. ── */}
-          <Card>
-            <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-body font-bold tracking-tight">Digest</CardTitle>
-            </CardHeader>
-            <CardContent className="p-5 pt-3">
-              <DigestPanel tripId={tripId} initial={digestSettings} />
             </CardContent>
           </Card>
 

@@ -1259,19 +1259,6 @@ export function HelpGuide({
                 <strong className="font-semibold">Display name</strong> is what
                 the others see.
               </li>
-              <li>
-                <strong className="font-semibold">Devices</strong> lists every
-                phone and computer set up for the morning and evening
-                digests;{" "}
-                <strong className="font-semibold">Enable on this device</strong>{" "}
-                adds the one in your hand.
-              </li>
-              <li>
-                <strong className="font-semibold">
-                  Which trips send you a digest
-                </strong>{" "}
-                has a switch per trip.
-              </li>
             </ul>
           </Section>
 
@@ -1641,9 +1628,8 @@ export function HelpGuide({
           <Section heading={Sub} section={sectionById("home-screen")}>
             <p>
               Teepee is a website that installs like an app. From your Home Screen
-              it opens full-screen, keeps the trips you&rsquo;ve saved for offline
-              with you, and on an iPhone it is the only way the Digest can reach
-              you.
+              it opens full-screen and keeps the trips you&rsquo;ve saved for offline
+              with you.
             </p>
             <ul className={`list-disc ${LIST_CLASS}`}>
               <li>

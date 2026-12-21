@@ -25,9 +25,6 @@ vi.mock("@/lib/guards", () => ({
 }));
 vi.mock("@/server/actions/share", () => ({ listShareLinks: vi.fn(async () => []) }));
 vi.mock("@/server/actions/calendar-feed", () => ({ getCalendarFeed: vi.fn(async () => null) }));
-vi.mock("@/server/actions/digest", () => ({
-  getDigestSettings: vi.fn(async () => ({ enabled: true, deviceCount: 0 })),
-}));
 vi.mock("@/components/trip/settings/trip-details-form", () => ({
   TripDetailsForm: () => <button type="submit">Save changes</button>,
 }));
@@ -42,9 +39,6 @@ vi.mock("@/components/trip/settings/traveller-details-list", () => ({
 }));
 vi.mock("@/components/trip/settings/share-links-panel", () => ({ ShareLinksPanel: () => null }));
 vi.mock("@/components/trip/settings/calendar-feed-panel", () => ({ CalendarFeedPanel: () => null }));
-vi.mock("@/components/trip/settings/digest-panel", () => ({
-  DigestPanel: () => <div data-testid="digest-panel" />,
-}));
 vi.mock("@/components/trip/settings/driving-estimates-panel", () => ({ DrivingEstimatesPanel: () => null }));
 vi.mock("@/components/trip/settings/danger-zone", () => ({ DangerZone: () => null }));
 vi.mock("@/components/trip/duplicate-trip-dialog", () => ({ DuplicateTripDialog: () => null }));
@@ -52,7 +46,6 @@ vi.mock("@/components/trip/settings/saved-for-offline", () => ({
   SavedForOffline: ({ tripId }: { tripId: string }) => <div data-testid="saved-for-offline" data-trip-id={tripId} />,
 }));
 
-const { getDigestSettings } = await import("@/server/actions/digest");
 const { default: SettingsPage, SETTINGS_GRID_CLASS } = await import("./page");
 
 const BASE_TRIP = {
@@ -91,18 +84,6 @@ describe("SettingsPage header", () => {
   });
 });
 
-describe("SettingsPage Digest card", () => {
-  it("mounts the Digest panel with this traveller's settings", async () => {
-    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
-
-    await renderSettings();
-
-    expect(getDigestSettings).toHaveBeenCalledWith("trip-1");
-    expect(screen.getByTestId("digest-panel")).toBeInTheDocument();
-    expect(screen.getByText("Digest")).toBeInTheDocument();
-  });
-});
-
 describe("Settings companion-column layout (LA-046)", () => {
   it("settings cards sit in two columns from lg", () => {
     expect(SETTINGS_GRID_CLASS).toContain("lg:grid-cols-2");
@@ -113,7 +94,7 @@ describe("Settings companion-column layout (LA-046)", () => {
     expect(SETTINGS_GRID_CLASS).toContain("lg:grid-rows-[repeat(4,auto)]");
   });
 
-  it("stacks each column on its own: Trip details then Offline, Digest and More settings; Travellers and Sharing then the Danger zone", async () => {
+  it("stacks each column on its own: Trip details then Offline and More settings; Travellers and Sharing then the Danger zone", async () => {
     mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
     await renderSettings();
     const slot = (title: string) =>
@@ -122,7 +103,6 @@ describe("Settings companion-column layout (LA-046)", () => {
     expect(classes("Trip details")).toEqual(expect.arrayContaining(["lg:col-start-1", "lg:row-start-1"]));
     expect(classes("Travellers")).toEqual(expect.arrayContaining(["lg:col-start-2", "lg:row-start-1", "lg:row-span-2"]));
     expect(classes("Offline")).toEqual(expect.arrayContaining(["lg:col-start-1", "lg:row-start-2", "lg:row-span-3"]));
-    expect(slot("Digest")).toBe(slot("Offline"));
     expect(slot("Driving estimates")).toBe(slot("Offline"));
     expect(classes("Danger zone")).toEqual(expect.arrayContaining(["lg:col-start-2", "lg:row-start-3"]));
     const slots = Array.from(document.querySelectorAll("[data-slot='settings-slot']"));
@@ -153,11 +133,11 @@ describe("Settings companion-column layout (LA-046)", () => {
       "Travellers",
       "Calendar feed",
       "Offline",
-      "Digest",
       "Packing lists",
       "Driving estimates",
       "Danger zone",
     ]);
+    expect(screen.queryByText(/digest/i)).toBeNull();
   });
 
   it("folds Packing lists and Driving estimates into a closed More settings", async () => {
@@ -184,7 +164,6 @@ describe("Settings companion-column layout (LA-046)", () => {
     expect(cardOf("Trip details").className).toContain("lg:col-start-1");
     expect(cardOf("Driving estimates").className).toContain("lg:col-start-1");
     expect(cardOf("Packing lists")).toBe(cardOf("Offline"));
-    expect(cardOf("Digest")).toBe(cardOf("Offline"));
     expect(cardOf("Calendar feed")).toBe(cardOf("Travellers"));
     expect(cardOf("Packing lists").className).toContain("lg:col-start-1");
     expect(cardOf("Travellers").className).toContain("lg:col-start-2");

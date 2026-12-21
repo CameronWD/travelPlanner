@@ -68,7 +68,7 @@ const PAGE_READS: Record<TripPage, readonly string[]> = {
   "/wishlist": ["trip", "item", "cost", "note", "vote", "stop", "attachment", "tripMember"],
   "/files": ["attachment", "item", "stop", "transport", "accommodation", "snack"],
   "/snacks": ["snack", "snackVerdict", "attachment", "trip", "tripMember", "stop", "item", "accommodation"],
-  "/settings": ["trip", "tripMember", "invite", "shareLink", "calendarFeed", "digest"],
+  "/settings": ["trip", "tripMember", "invite", "shareLink", "calendarFeed"],
 };
 
 describe("scope coverage", () => {
