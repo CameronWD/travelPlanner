@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { isAdminEmail } from "@/lib/admin";
 import { TRAVELLER_SELECT, type TravellerLike } from "@/lib/traveller";
-import { listDevices } from "@/server/actions/devices";
+import { listDevices, type DeviceSummary } from "@/server/actions/devices";
 import { listConnectedApps } from "@/server/actions/connected-apps";
 import { Card, CardTitle } from "@/components/ui/card";
 import { ProfileCard } from "@/components/account/profile-card";
@@ -30,14 +30,11 @@ export const metadata: Metadata = { title: "Account" };
 export default async function AccountPage() {
   const user = await requireUser();
 
-  const [profile, devices, travellerDetails, connectedApps] = await Promise.all([
+  const [profile, travellerDetails, connectedApps] = await Promise.all([
     db.user.findUnique({
       where: { id: user.id },
       select: { ...TRAVELLER_SELECT, email: true },
     }),
-    // The page cannot know this browser's endpoint; DevicesPanel resolves
-    // `isThisDevice` itself once it has read the local state.
-    listDevices(null),
     db.travellerDetails.findUnique({
       where: { userId: user.id },
       select: { mobile: true, emergencyName: true, emergencyPhone: true, bankDetails: true },
@@ -67,16 +64,21 @@ export default async function AccountPage() {
   // carry (search, Help, What's new, Admin, Sign out) lives here now.
   const isAdmin = isAdminEmail(profile?.email ?? null);
 
-  // The Admin queue card (spec 2026-10-02 §C): Admins only, and a count
-  // failure degrades to an empty card, never to a broken Account page —
+  // The Admin queue card (spec 2026-10-02 §C) and Devices: Admins only. A
+  // count failure degrades to an empty card, never to a broken Account page —
   // the same shape as app/(app)/layout.tsx.
   let adminQueue: AdminQueue = EMPTY_ADMIN_QUEUE;
+  let devices: DeviceSummary[] = [];
   if (isAdmin) {
-    try {
-      adminQueue = await countAdminQueue();
-    } catch (err) {
-      console.error("[AccountPage] failed to count the Admin queue:", err);
-    }
+    [adminQueue, devices] = await Promise.all([
+      countAdminQueue().catch((err: unknown): AdminQueue => {
+        console.error("[AccountPage] failed to count the Admin queue:", err);
+        return EMPTY_ADMIN_QUEUE;
+      }),
+      // The page cannot know this browser's endpoint; DevicesPanel resolves
+      // `isThisDevice` itself once it has read the local state.
+      listDevices(null),
+    ]);
   }
 
   return (
@@ -112,13 +114,15 @@ export default async function AccountPage() {
         </div>
 
         <div data-account-right className="flex flex-col gap-3 lg:gap-gutter">
-          {/* ── Devices ── */}
-          <Card role="region" aria-labelledby="account-devices" className="p-gutter">
-            <CardTitle id="account-devices">Devices</CardTitle>
-            <div className="mt-3.5 flex flex-col gap-3">
-              <DevicesPanel initial={devices} now={now} />
-            </div>
-          </Card>
+          {/* ── Devices (Admins only: push carries Admin reports) ── */}
+          {isAdmin ? (
+            <Card role="region" aria-labelledby="account-devices" className="p-gutter">
+              <CardTitle id="account-devices">Devices</CardTitle>
+              <div className="mt-3.5 flex flex-col gap-3">
+                <DevicesPanel initial={devices} now={now} />
+              </div>
+            </Card>
+          ) : null}
 
           {/* ── Connected apps (ADR 0071): the Claude connections this
               Traveller has allowed, each with Disconnect. ── */}

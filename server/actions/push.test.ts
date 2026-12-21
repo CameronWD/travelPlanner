@@ -14,7 +14,7 @@ const {
   pushSubUpdateMock,
   reportErrorMock,
 } = vi.hoisted(() => ({
-  requireUserMock: vi.fn().mockResolvedValue({ id: "user-1" }),
+  requireUserMock: vi.fn().mockResolvedValue({ id: "user-1", email: "admin@example.com" }),
   pushSubUpsertMock: vi.fn(),
   pushSubDeleteManyMock: vi.fn(),
   pushSubFindUniqueMock: vi.fn(),
@@ -52,9 +52,19 @@ const STUB_SUB = {
   keys: { p256dh: "stub-p256dh", auth: "stub-auth" },
 };
 
+const ORIGINAL_ADMIN_EMAILS = process.env.ADMIN_EMAILS;
+
+beforeEach(() => {
+  process.env.ADMIN_EMAILS = "admin@example.com,a@example.com,b@example.com";
+});
+
 afterEach(() => {
   vi.clearAllMocks();
+  if (ORIGINAL_ADMIN_EMAILS === undefined) delete process.env.ADMIN_EMAILS;
+  else process.env.ADMIN_EMAILS = ORIGINAL_ADMIN_EMAILS;
 });
+
+const NOT_AN_ADMIN = { id: "user-2", email: "traveller@example.com" };
 
 // ---------------------------------------------------------------------------
 // subscribeToPush
@@ -149,7 +159,7 @@ describe("subscribeToPush", () => {
   // `requireUserMock` and `pushSubFindUniqueMock` here so neither leaks past
   // its own test — `clearAllMocks()` (top-level afterEach) does not clear a
   // persistent `mockResolvedValue`, which would otherwise poison the
-  // `requireUserMock` default (`{ id: "user-1" }`) the unsubscribeFromPush
+  // `requireUserMock` default (the Admin `user-1`) the unsubscribeFromPush
   // and healRotatedSubscription describes below assume.
   it("refuses to take over a subscription owned by someone else", async () => {
     requireUserMock.mockResolvedValueOnce({ id: "u2", email: "b@example.com" });
@@ -172,6 +182,25 @@ describe("subscribeToPush", () => {
       code: "conflict",
     });
     expect(pushSubUpsertMock).not.toHaveBeenCalled();
+  });
+
+  it("a Traveller who is not an Admin cannot enable a Device", async () => {
+    requireUserMock.mockResolvedValueOnce(NOT_AN_ADMIN);
+
+    const result = await subscribeToPush(STUB_SUB);
+
+    expect(result).toMatchObject({ success: false, code: "not-allowed" });
+    expect(pushSubUpsertMock).not.toHaveBeenCalled();
+    expect(pushSubFindUniqueMock).not.toHaveBeenCalled();
+  });
+
+  it("an Admin still can", async () => {
+    pushSubUpsertMock.mockResolvedValue({});
+
+    const result = await subscribeToPush(STUB_SUB);
+
+    expect(result).toEqual({ success: true });
+    expect(pushSubUpsertMock).toHaveBeenCalledTimes(1);
   });
 
   it("still updates a subscription the caller already owns", async () => {
@@ -235,6 +264,18 @@ describe("unsubscribeFromPush", () => {
     });
   });
 
+  it("still lets a Traveller who is not an Admin let go of a subscription", async () => {
+    requireUserMock.mockResolvedValueOnce(NOT_AN_ADMIN);
+    pushSubDeleteManyMock.mockResolvedValue({ count: 1 });
+
+    const result = await unsubscribeFromPush(STUB_SUB.endpoint);
+
+    expect(result).toEqual({ success: true });
+    expect(pushSubDeleteManyMock).toHaveBeenCalledWith({
+      where: { endpoint: STUB_SUB.endpoint, userId: NOT_AN_ADMIN.id },
+    });
+  });
+
   it("scopes deletion to current user (cannot delete another user's subscription)", async () => {
     pushSubDeleteManyMock.mockResolvedValue({ count: 0 });
 
@@ -294,6 +335,21 @@ describe("healRotatedSubscription", () => {
     // used the app". Bumping it on a rotation would make a stale, unused
     // Device look current on a background event nobody was present for.
     expect(pushSubUpdateMock.mock.calls[0][0].data).not.toHaveProperty("lastSeenAt");
+  });
+
+  it("a Traveller who is not an Admin cannot heal a rotated subscription", async () => {
+    requireUserMock.mockResolvedValueOnce(NOT_AN_ADMIN);
+
+    const res = await healRotatedSubscription({
+      oldEndpoint: "https://old",
+      endpoint: "https://new",
+      keys: { p256dh: "newp", auth: "newa" },
+    });
+
+    expect(res).toMatchObject({ success: false, code: "not-allowed" });
+    expect(pushSubFindUniqueMock).not.toHaveBeenCalled();
+    expect(pushSubUpdateMock).not.toHaveBeenCalled();
+    expect(pushSubUpsertMock).not.toHaveBeenCalled();
   });
 
   it("refuses to touch another traveller's row and registers the new one instead", async () => {

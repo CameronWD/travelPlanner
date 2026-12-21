@@ -8,7 +8,7 @@ const {
   updateMock,
   deleteManyMock,
 } = vi.hoisted(() => ({
-  requireUserMock: vi.fn().mockResolvedValue({ id: "user-1" }),
+  requireUserMock: vi.fn().mockResolvedValue({ id: "user-1", email: "admin@example.com" }),
   findManyMock: vi.fn(),
   findUniqueMock: vi.fn(),
   createMock: vi.fn(),
@@ -45,9 +45,13 @@ const row = (over: Partial<Record<string, unknown>> = {}) => ({
   ...over,
 });
 
+const ORIGINAL_ADMIN_EMAILS = process.env.ADMIN_EMAILS;
+const NOT_AN_ADMIN = { id: "user-2", email: "traveller@example.com" };
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
+  process.env.ADMIN_EMAILS = "admin@example.com";
 });
 
 afterEach(() => {
@@ -57,7 +61,9 @@ afterEach(() => {
   // clearAllMocks and makes the NEXT test order-dependent (see follow-up 8).
   findUniqueMock.mockReset();
   findManyMock.mockReset();
-  requireUserMock.mockResolvedValue({ id: "user-1" });
+  requireUserMock.mockResolvedValue({ id: "user-1", email: "admin@example.com" });
+  if (ORIGINAL_ADMIN_EMAILS === undefined) delete process.env.ADMIN_EMAILS;
+  else process.env.ADMIN_EMAILS = ORIGINAL_ADMIN_EMAILS;
 });
 
 describe("reconcileDevice", () => {
@@ -89,6 +95,42 @@ describe("reconcileDevice", () => {
       }),
     );
     expect(updateMock.mock.calls[0][0].data).not.toHaveProperty("timezone");
+  });
+
+  it("does not self-heal a Device for a Traveller who is not an Admin", async () => {
+    requireUserMock.mockResolvedValue(NOT_AN_ADMIN);
+    findUniqueMock.mockResolvedValue(null);
+    const result = await reconcileDevice({
+      endpoint: "https://web.push.apple.com/BBB",
+      keys: { p256dh: "p2", auth: "a2" },
+    });
+    expect(result).toEqual({ known: false, healed: false });
+    expect(createMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("does not touch a Device row left behind by a Traveller who is not an Admin", async () => {
+    requireUserMock.mockResolvedValue(NOT_AN_ADMIN);
+    findUniqueMock.mockResolvedValue(row({ userId: NOT_AN_ADMIN.id, lastSeenAt: TOUCH_DUE }));
+    const result = await reconcileDevice({
+      endpoint: "https://web.push.apple.com/AAA",
+      keys: { p256dh: "p", auth: "a" },
+    });
+    expect(result).toEqual({ known: false, healed: false });
+    expect(createMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("an Admin's Device still reports it was seen", async () => {
+    findUniqueMock.mockResolvedValue(row({ lastSeenAt: TOUCH_DUE }));
+    const result = await reconcileDevice({
+      endpoint: "https://web.push.apple.com/AAA",
+      keys: { p256dh: "p", auth: "a" },
+    });
+    expect(result).toEqual({ known: true, healed: false });
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ lastSeenAt: NOW }) }),
+    );
   });
 
   // This is the self-heal: the browser holds a live subscription the server
@@ -228,6 +270,14 @@ describe("listDevices", () => {
     expect(devices[0]).not.toHaveProperty("timezone");
   });
 
+  it("lists nothing for a Traveller who is not an Admin", async () => {
+    requireUserMock.mockResolvedValue(NOT_AN_ADMIN);
+    findManyMock.mockResolvedValue([row({ userId: NOT_AN_ADMIN.id })]);
+    const devices = await listDevices("https://web.push.apple.com/AAA");
+    expect(devices).toEqual([]);
+    expect(findManyMock).not.toHaveBeenCalled();
+  });
+
   it("marks nothing as this device when the caller has no subscription", async () => {
     findManyMock.mockResolvedValue([row()]);
     const devices = await listDevices(null);
@@ -244,6 +294,16 @@ describe("removeDeviceById", () => {
     expect(result).toEqual({ success: true });
     expect(deleteManyMock).toHaveBeenCalledWith({
       where: { id: "sub-1", userId: "user-1" },
+    });
+  });
+
+  it("still lets a Traveller who is not an Admin remove their own Device", async () => {
+    requireUserMock.mockResolvedValue(NOT_AN_ADMIN);
+    deleteManyMock.mockResolvedValue({ count: 1 });
+    const result = await removeDeviceById("sub-9");
+    expect(result).toEqual({ success: true });
+    expect(deleteManyMock).toHaveBeenCalledWith({
+      where: { id: "sub-9", userId: NOT_AN_ADMIN.id },
     });
   });
 

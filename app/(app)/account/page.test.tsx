@@ -11,8 +11,9 @@ import { render, screen, within } from "@testing-library/react";
 // has no place in a server-component test.
 
 const requireUserMock = vi.hoisted(() =>
-  vi.fn().mockResolvedValue({ id: "user-1" }),
+  vi.fn().mockResolvedValue({ id: "user-1", email: "cam@example.com" }),
 );
+const listDevicesSpy = vi.hoisted(() => vi.fn());
 const pushSubscriptionFindManyMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
 // The Admin queue card (spec 2026-10-02 §C): two counts, Admins only.
 const accessRequestCountMock = vi.hoisted(() => vi.fn().mockResolvedValue(0));
@@ -37,6 +38,11 @@ const userFindUniqueMock = vi.hoisted(() =>
 );
 
 vi.mock("@/lib/guards", () => ({ requireUser: requireUserMock }));
+vi.mock("@/server/actions/devices", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/actions/devices")>();
+  listDevicesSpy.mockImplementation(actual.listDevices);
+  return { ...actual, listDevices: listDevicesSpy };
+});
 // PhoneExtras (Task 12, spec D4) pulls these in; stub them the same way
 // app/(app)/layout.test.tsx does, so this stays a server-component test of
 // AccountPage's own wiring, not of sign-out internals (each has its
@@ -77,6 +83,9 @@ vi.mock("@/components/account/profile-card", () => ({
 import AccountPage, { metadata } from "./page";
 
 const ORIGINAL_ADMIN_EMAILS = process.env.ADMIN_EMAILS;
+const asAdmin = () => {
+  process.env.ADMIN_EMAILS = "cam@example.com";
+};
 
 afterEach(() => {
   if (ORIGINAL_ADMIN_EMAILS === undefined) delete process.env.ADMIN_EMAILS;
@@ -86,7 +95,7 @@ afterEach(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   delete process.env.ADMIN_EMAILS;
-  requireUserMock.mockResolvedValue({ id: "user-1" });
+  requireUserMock.mockResolvedValue({ id: "user-1", email: "cam@example.com" });
   pushSubscriptionFindManyMock.mockResolvedValue([]);
   accessRequestCountMock.mockResolvedValue(0);
   feedbackNoteCountMock.mockResolvedValue(0);
@@ -125,6 +134,7 @@ describe("AccountPage", () => {
   });
 
   it("renders the Devices heading and no digest card", async () => {
+    asAdmin();
     const jsx = await AccountPage();
     render(jsx);
     expect(screen.getByText("Devices")).toBeInTheDocument();
@@ -133,8 +143,9 @@ describe("AccountPage", () => {
   });
 
   it("renders no dispatcher line for an Admin", async () => {
-    process.env.ADMIN_EMAILS = "cam@example.com";
+    asAdmin();
     render(await AccountPage());
+    expect(screen.queryByText(/digest/i)).toBeNull();
     expect(screen.queryByText(/dispatcher/i)).toBeNull();
     expect(screen.queryByText(/digests are not being sent/i)).toBeNull();
     expect(screen.queryByText(/never run/i)).toBeNull();
@@ -150,6 +161,7 @@ describe("AccountPage", () => {
   });
 
   it("puts each panel in its own kit Card, named by its heading", async () => {
+    asAdmin();
     const jsx = await AccountPage();
     render(jsx);
     for (const name of ["Devices", "Connected apps"]) {
@@ -162,6 +174,7 @@ describe("AccountPage", () => {
   });
 
   it("stacks Devices then Connected apps, and nothing else, in the right column on desktop", async () => {
+    asAdmin();
     const { container } = render(await AccountPage());
     const right = container.querySelector("[data-account-right]")!;
     expect(right.className).toMatch(/flex-col/);
@@ -172,6 +185,7 @@ describe("AccountPage", () => {
   });
 
   it("lays You as a narrower left column with Devices on the right from lg (Feedback cmumcobiy000104l71fkyacxo)", async () => {
+    asAdmin();
     const jsx = await AccountPage();
     const { container } = render(jsx);
     const grid = container.querySelector("[data-account-grid]") as HTMLElement;
@@ -187,6 +201,7 @@ describe("AccountPage", () => {
 
   describe("Connected apps (TC-06 Task 6)", () => {
     it("sits in its own kit Card in the right column, straight after Devices", async () => {
+      asAdmin();
       const { container } = render(await AccountPage());
       const region = screen.getByRole("region", { name: "Connected apps" });
       expect(region.getAttribute("aria-labelledby")).toBe("account-connected-apps");
@@ -213,10 +228,23 @@ describe("AccountPage", () => {
     });
   });
 
-  it("renders the Devices panel", async () => {
-    const jsx = await AccountPage();
-    render(jsx);
+  it("an Admin sees the Devices card", async () => {
+    asAdmin();
+    render(await AccountPage());
+    expect(screen.getByRole("region", { name: "Devices" })).toBeInTheDocument();
     expect(screen.getByTestId("devices-panel")).toBeInTheDocument();
+    expect(listDevicesSpy).toHaveBeenCalledWith(null);
+  });
+
+  it("a Traveller who is not an Admin sees no Devices card", async () => {
+    const { container } = render(await AccountPage());
+    expect(screen.queryByText(/device/i)).toBeNull();
+    expect(screen.queryByTestId("devices-panel")).toBeNull();
+    expect(listDevicesSpy).not.toHaveBeenCalled();
+    const right = container.querySelector("[data-account-right]")!;
+    expect(Array.from(right.children).map((c) => c.getAttribute("aria-labelledby"))).toEqual([
+      "account-connected-apps",
+    ]);
   });
 
   it("renders the Profile card (Task 1) in its own kit Card", async () => {
@@ -229,6 +257,7 @@ describe("AccountPage", () => {
   });
 
   it("places the Profile card before Devices", async () => {
+    asAdmin();
     const jsx = await AccountPage();
     const { container } = render(jsx);
     const you = screen.getByRole("region", { name: "You" });

@@ -3,6 +3,7 @@
 import { ok, formFail, type ActionResult } from "@/lib/action-result";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
+import { isAdminEmail } from "@/lib/admin";
 import { deviceLabelFromUserAgent } from "@/lib/device-label";
 import { reportError } from "@/lib/error-sink";
 
@@ -33,6 +34,8 @@ function subscriptionCoreFields(keys: { p256dh: string; auth: string }): {
   return { p256dh: keys.p256dh, auth: keys.auth };
 }
 
+const ADMINS_ONLY = "Only an Admin can enable push on a device.";
+
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
@@ -49,6 +52,7 @@ export async function subscribeToPush(sub: {
   userAgent?: string;
 }): Promise<PushActionResult> {
   const user = await requireUser();
+  if (!isAdminEmail(user.email)) return formFail(ADMINS_ONLY, "not-allowed");
 
   try {
     // ADR 0053: a PushSubscription row is never reassigned. The row is matched
@@ -136,8 +140,9 @@ export interface HealRotatedInput {
  * `code` discriminates whose fault a failure is, for the route that exposes
  * this action over HTTP (app/api/push/route.ts): "invalid" and "forbidden"
  * are the caller's problem (bad key material, or trying to touch an endpoint
- * that isn't theirs) and map to 400; "internal" is ours (an unexpected DB
- * failure) and must not be reported as a client error.
+ * that isn't theirs) and map to 400; "not-allowed" (a Traveller who is not an
+ * Admin) maps to 403; "internal" is ours (an unexpected DB failure) and must
+ * not be reported as a client error.
  */
 export type HealRotatedResult = ActionResult<{ mode: "updated" | "registered" }>;
 
@@ -183,6 +188,7 @@ export async function healRotatedSubscription(
   input: HealRotatedInput,
 ): Promise<HealRotatedResult> {
   const user = await requireUser();
+  if (!isAdminEmail(user.email)) return formFail(ADMINS_ONLY, "not-allowed");
 
   // Same reasoning as reconcileDevice: a pair of empty strings is not a
   // degraded key, it is no key at all, and a row without usable keys is a

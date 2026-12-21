@@ -104,6 +104,40 @@ describe("notifyAdmins", () => {
     });
   });
 
+  it("an Admin's existing Devices are still the recipients", async () => {
+    process.env.ADMIN_EMAILS = "admin@example.com";
+    const users = [
+      { id: "admin", email: "admin@example.com" },
+      { id: "traveller", email: "traveller@example.com" },
+    ];
+    const rows = [
+      { id: "a1", userId: "admin", endpoint: "https://push/admin-1", p256dh: "p1", auth: "a1" },
+      { id: "a2", userId: "admin", endpoint: "https://push/admin-2", p256dh: "p2", auth: "a2" },
+      { id: "t1", userId: "traveller", endpoint: "https://push/traveller", p256dh: "p3", auth: "a3" },
+    ];
+    userFindManyMock.mockImplementation(
+      async ({ where }: { where: { OR: { email: { equals: string } }[] } }) =>
+        users
+          .filter((u) => where.OR.some((c) => c.email.equals === u.email.toLowerCase()))
+          .map(({ id }) => ({ id })),
+    );
+    pushSubscriptionFindManyMock.mockImplementation(
+      async ({ where }: { where: { userId: { in: string[] } } }) =>
+        rows
+          .filter((r) => where.userId.in.includes(r.userId))
+          .map(({ id, endpoint, p256dh, auth }) => ({ id, endpoint, p256dh, auth })),
+    );
+    sendPushMock.mockResolvedValue({ sent: true });
+
+    await notifyAdmins("New Access request", "someone asked to join", "/admin");
+
+    expect(sendPushMock).toHaveBeenCalledTimes(2);
+    expect(sendPushMock.mock.calls.map(([sub]) => sub.endpoint).sort()).toEqual([
+      "https://push/admin-1",
+      "https://push/admin-2",
+    ]);
+  });
+
   it("never throws when VAPID is unconfigured (sendPush returns skipped)", async () => {
     process.env.ADMIN_EMAILS = "admin@example.com";
     userFindManyMock.mockResolvedValue([{ id: "u1" }]);

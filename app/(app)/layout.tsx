@@ -144,7 +144,7 @@ export default async function AppLayout({
     <div className="flex min-h-full flex-col">
       <NavigationProgress />
       <OfflineBanner />
-      <DeviceSync />
+      {isAdmin && <DeviceSync />}
       <SessionKeepalive />
       <StaleAppWatcher />
       <UsageRecorder userId={userId} />

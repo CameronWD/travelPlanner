@@ -3,6 +3,7 @@
 import { ok, formFail, type ActionResult } from "@/lib/action-result";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
+import { isAdminEmail } from "@/lib/admin";
 import { deviceLabelFromUserAgent } from "@/lib/device-label";
 import { isDeviceStale, needsTouch } from "@/lib/devices";
 
@@ -63,6 +64,7 @@ export async function reconcileDevice(
   input: ReconcileDeviceInput,
 ): Promise<ReconcileDeviceResult> {
   const user = await requireUser();
+  if (!isAdminEmail(user.email)) return { known: false, healed: false };
   const now = new Date();
 
   const existing = await db.pushSubscription.findUnique({
@@ -158,6 +160,7 @@ export async function listDevices(
   currentEndpoint: string | null,
 ): Promise<DeviceSummary[]> {
   const user = await requireUser();
+  if (!isAdminEmail(user.email)) return [];
   const now = new Date();
 
   const rows = await db.pushSubscription.findMany({
