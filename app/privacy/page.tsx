@@ -125,12 +125,11 @@ export default function PrivacyPage() {
             <span className="font-bold">
               Push subscriptions.
             </span>{" "}
-            If you turn on the Digest on a device, Teepee stores what that
-            device’s browser gives it to deliver a push notification.
-            It also stores a rough device type (“iPhone”,
+            If an Admin turns on push on a device, Teepee stores that
+            browser’s push address, a rough device type (“iPhone”,
             “Mac” and so on, worked out once from the
-            browser’s user agent and never anything more specific), the
-            timezone that device last reported, and when it was last seen.
+            browser’s user agent and never anything more specific), and
+            when it was last seen.
           </li>
           <li>
             <span className="font-bold">
@@ -221,8 +220,7 @@ export default function PrivacyPage() {
             <span className="font-bold">
               Apple Push and FCM (Firebase Cloud Messaging)
             </span>
-            : deliver the Digest and other push notifications to your
-            devices.
+            : deliver push to an Admin’s devices.
           </li>
           <li>
             <span className="font-bold">

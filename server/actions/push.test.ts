@@ -114,36 +114,6 @@ describe("subscribeToPush", () => {
     expect(requireUserMock).toHaveBeenCalledTimes(1);
   });
 
-  it("stores the device timezone on create and update", async () => {
-    pushSubUpsertMock.mockResolvedValue({});
-
-    await subscribeToPush({
-      endpoint: "https://push.example/1",
-      keys: { p256dh: "p", auth: "a" },
-      timezone: "Australia/Sydney",
-    });
-
-    expect(pushSubUpsertMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        create: expect.objectContaining({ timezone: "Australia/Sydney" }),
-        update: expect.objectContaining({ timezone: "Australia/Sydney" }),
-      }),
-    );
-  });
-
-  it("omits the timezone when the client did not send one", async () => {
-    pushSubUpsertMock.mockResolvedValue({});
-
-    await subscribeToPush({
-      endpoint: "https://push.example/1",
-      keys: { p256dh: "p", auth: "a" },
-    });
-
-    const arg = pushSubUpsertMock.mock.calls[0][0];
-    expect(arg.create.timezone).toBeUndefined();
-    expect(arg.update.timezone).toBeUndefined();
-  });
-
   it("logs the error rather than swallowing it when the db throws", async () => {
     // CD-09: three bare `catch {` blocks meant every failure in this file was
     // invisible — the caller got a generic message and the operator got
@@ -164,12 +134,14 @@ describe("subscribeToPush", () => {
   it("writes the same key material on the create and update arms", async () => {
     pushSubUpsertMock.mockResolvedValue({});
 
-    await subscribeToPush({ ...STUB_SUB, timezone: "Europe/Berlin" });
+    await subscribeToPush(STUB_SUB);
 
     const call = pushSubUpsertMock.mock.calls[0][0];
-    const core = { p256dh: "stub-p256dh", auth: "stub-auth", timezone: "Europe/Berlin" };
+    const core = { p256dh: "stub-p256dh", auth: "stub-auth" };
     expect(call.create).toMatchObject(core);
     expect(call.update).toMatchObject(core);
+    expect(call.create).not.toHaveProperty("timezone");
+    expect(call.update).not.toHaveProperty("timezone");
   });
 
   // ADR 0053: a PushSubscription row is never reassigned to a different
@@ -289,7 +261,7 @@ describe("healRotatedSubscription", () => {
     pushSubUpsertMock.mockReset();
   });
 
-  it("updates the rotated row in place, preserving label, timezone and createdAt", async () => {
+  it("updates the rotated row in place, preserving label and createdAt", async () => {
     pushSubFindUniqueMock.mockResolvedValue({
       id: "row-1",
       userId: "user-1",
@@ -297,7 +269,6 @@ describe("healRotatedSubscription", () => {
       p256dh: "oldp",
       auth: "olda",
       label: "iPhone · Safari",
-      timezone: "Europe/Berlin",
     });
     pushSubUpdateMock.mockResolvedValue({ id: "row-1" });
 
@@ -319,10 +290,9 @@ describe("healRotatedSubscription", () => {
     // label is captured once and never re-derived (ADR 0048)
     expect(pushSubUpdateMock.mock.calls[0][0].data).not.toHaveProperty("label");
     // `lastSeenAt` must NOT be bumped here: this heal runs from a background
-    // `pushsubscriptionchange`, not app usage, and ADR 0050's zone election
-    // (app/api/cron/digest/route.ts) reads `lastSeenAt` as "last used the
-    // app". Bumping it on a rotation would let a stale, unused Device re-win
-    // that election on a background event nobody was present for.
+    // `pushsubscriptionchange`, not app usage, and `lastSeenAt` means "last
+    // used the app". Bumping it on a rotation would make a stale, unused
+    // Device look current on a background event nobody was present for.
     expect(pushSubUpdateMock.mock.calls[0][0].data).not.toHaveProperty("lastSeenAt");
   });
 
@@ -457,8 +427,7 @@ describe("healRotatedSubscription", () => {
   // Same reasoning as the old-endpoint case above, but for the upsert's
   // `update` arm (a row already exists at the NEW endpoint and belongs to the
   // caller). The `create` arm is intentionally exempt — a brand-new row has
-  // no stale `lastSeenAt` to protect and, once it carries a real timezone,
-  // SHOULD win the ADR 0050 election.
+  // no stale `lastSeenAt` to protect.
   it("does not bump lastSeenAt on the upsert's update arm, but does on create", async () => {
     pushSubFindUniqueMock.mockResolvedValue(null);
     pushSubUpsertMock.mockResolvedValue({ id: "row-2" });

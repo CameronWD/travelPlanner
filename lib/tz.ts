@@ -447,9 +447,9 @@ export function instantToZonedTime(
  *
  * It exists as a named function rather than an inline
  * `Intl.DateTimeFormat().resolvedOptions().timeZone` so the one thing that
- * names the browser's zone can be stubbed in a test: a device that flew
- * from Brisbane to Vienna is exactly the case that has to be exercised, and it
- * cannot be by changing the test runner's clock. Server-side it answers the
+ * names the browser's zone can be stubbed in a test: a reader in another
+ * zone is exactly the case that has to be exercised, and it cannot be by
+ * changing the test runner's clock. Server-side it answers the
  * host's zone, which is meaningless — only call it from client code.
  */
 export function deviceTimeZone(): string | null {

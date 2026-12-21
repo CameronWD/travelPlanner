@@ -1,6 +1,5 @@
 "use client";
 
-import { deviceTimeZone } from "@/lib/tz";
 import { subscribeToPush } from "@/server/actions/push";
 
 // ---------------------------------------------------------------------------
@@ -39,8 +38,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 }
 
 /**
- * Record a browser PushSubscription against the signed-in user, stamped with
- * the zone this browser is in *right now*.
+ * Record a browser PushSubscription against the signed-in user.
  *
  * `subscribeToPush` upserts on `endpoint`, so re-sending an existing
  * subscription is idempotent and cheap — which is what makes the refresh below
@@ -48,7 +46,6 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
  */
 async function persistSubscription(subscription: PushSubscription) {
   const json = subscription.toJSON();
-  const zone = deviceTimeZone();
   return subscribeToPush({
     endpoint: subscription.endpoint,
     keys: {
@@ -56,7 +53,6 @@ async function persistSubscription(subscription: PushSubscription) {
       auth: (json.keys as Record<string, string>)?.auth ?? "",
     },
     userAgent: navigator.userAgent,
-    ...(zone ? { timezone: zone } : {}),
   });
 }
 

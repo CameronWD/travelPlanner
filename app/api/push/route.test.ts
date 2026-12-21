@@ -29,6 +29,17 @@ describe("POST /api/push", () => {
     expect(healMock).toHaveBeenCalledWith(expect.objectContaining({ userAgent: "iPhone-UA" }));
   });
 
+  it("an old service worker's body with a timezone is accepted and the field ignored", async () => {
+    healMock.mockResolvedValue({ success: true, mode: "registered" });
+    const without = await POST(post({ endpoint: "https://new", keys: { p256dh: "p", auth: "a" } }));
+    const withZone = await POST(
+      post({ endpoint: "https://new", keys: { p256dh: "p", auth: "a" }, timezone: "Europe/Rome" }),
+    );
+    expect(withZone.status).toBe(without.status);
+    expect(healMock).toHaveBeenCalledTimes(2);
+    expect(healMock.mock.calls[1][0]).not.toHaveProperty("timezone");
+  });
+
   it("rejects a body with no endpoint", async () => {
     const res = await POST(post({ keys: { p256dh: "p", auth: "a" } }));
     expect(res.status).toBe(400);

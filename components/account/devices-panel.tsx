@@ -219,11 +219,9 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                   title={<span className="block truncate">{name}</span>}
                   sub={
                     <span className="block truncate">
-                      {device.timezone ?? "Timezone unknown"}
                       {localResolved && device.isThisDevice
-                        ? " · this device"
+                        ? "this device · "
                         : ""}
-                      {" · "}
                       {formatLastSeen(device.lastSeenAt, now)}
                     </span>
                   }
@@ -249,18 +247,6 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                   <span>
                     Nothing has been heard from this device in a while. It may
                     have lost permission. Remove it if it&rsquo;s no longer yours.
-                  </span>
-                </p>
-              )}
-              {device.timezone === null && (
-                <p className="flex items-start gap-2 pl-11 text-meta font-semibold text-destructive">
-                  <TriangleAlert
-                    className="mt-0.5 size-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    This device recorded no timezone, so it never gets a digest.
-                    Open Teepee on that device and press Enable again to fix it.
                   </span>
                 </p>
               )}

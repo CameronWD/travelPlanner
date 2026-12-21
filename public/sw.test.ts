@@ -273,11 +273,7 @@ describe("public/sw.js — pushsubscriptionchange", () => {
     expect(body).toMatchObject({ oldEndpoint: "https://old", endpoint: "https://new" });
   });
 
-  // Finding 2: without this, a healed-by-registration Device gets
-  // `timezone: null` server-side and can never be elected for a Digest
-  // (app/api/cron/digest/route.ts filters `timezone: { not: null }`) —
-  // pinned the same way this file already pins `applicationServerKey` reuse.
-  it("reports the Device's current IANA timezone in the heal body", async () => {
+  it("sends only the endpoints and keys in the heal body", async () => {
     const { dispatch, self } = loadServiceWorker();
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     globalThis.fetch = fetchMock;
@@ -293,7 +289,12 @@ describe("public/sw.js — pushsubscriptionchange", () => {
     });
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(body.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    expect(body).toEqual({
+      oldEndpoint: "https://old",
+      endpoint: "https://new",
+      keys: { p256dh: "p", auth: "a" },
+    });
+    expect(body).not.toHaveProperty("timezone");
   });
 
   it("still reports the new subscription when the browser gives no old one", async () => {

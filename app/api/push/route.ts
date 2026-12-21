@@ -9,14 +9,13 @@ import { healRotatedSubscription } from "@/server/actions/push";
  * `pushsubscriptionchange` fires inside the service worker, which cannot call
  * a server action — hence a route. It carries a session cookie like any
  * same-origin fetch, and a session is REQUIRED: matching on the old endpoint
- * alone would let anyone holding a victim's endpoint redirect that Traveller's
- * Digests to their own device (see healRotatedSubscription).
+ * alone would let anyone holding a victim's endpoint redirect that person's
+ * pushes to their own device (see healRotatedSubscription).
  */
 const bodySchema = z.object({
   oldEndpoint: z.string().min(1).optional(),
   endpoint: z.string().min(1),
   keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
-  timezone: z.string().min(1).optional(),
 });
 
 export async function POST(req: Request): Promise<Response> {

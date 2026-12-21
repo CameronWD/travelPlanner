@@ -47,7 +47,6 @@ const NOW = new Date("2026-09-17T10:00:00.000Z");
 const device = (over: Partial<DeviceSummary> = {}): DeviceSummary => ({
   id: "sub-1",
   label: "iPhone",
-  timezone: "Australia/Brisbane",
   subscribedAt: new Date("2026-09-01T00:00:00.000Z"),
   lastSeenAt: new Date("2026-09-17T09:00:00.000Z"),
   isThisDevice: true,
@@ -81,8 +80,9 @@ describe("DevicesPanel", () => {
     listDevicesMock.mockResolvedValue(initial);
     render(<DevicesPanel now={NOW} initial={initial} />);
     expect(await screen.findByText(/iPhone/)).toBeInTheDocument();
-    expect(screen.getByText(/Australia\/Brisbane/)).toBeInTheDocument();
     expect(screen.getByText(/seen 1 hour ago/)).toBeInTheDocument();
+    expect(screen.queryByText("Australia/Brisbane")).toBeNull();
+    expect(screen.queryByText(/timezone/i)).toBeNull();
   });
 
   it("calls out a stale device without offering to delete it for you", async () => {
@@ -363,8 +363,6 @@ describe("DevicesPanel", () => {
       const title = await screen.findByText("iPhone");
       const row = title.closest('[data-slot="list-row"]');
       expect(row).not.toBeNull();
-      // Timezone + last-seen move to the row's sub line.
-      expect(row!.textContent).toMatch(/Australia\/Brisbane/);
       expect(row!.textContent).toMatch(/seen 1 hour ago/);
       // Old shape was a 1px `rounded-md border border-border` box per device.
       expect(row!.closest(".border.border-border")).toBeNull();

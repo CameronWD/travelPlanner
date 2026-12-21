@@ -10,7 +10,7 @@
  * A Device unseen for longer than this is FLAGGED — never deleted (ADR 0048).
  * Two weeks is the compromise: shorter cries wolf over a laptop nobody opened
  * for a fortnight, longer is useless for catching a dead Device before it
- * swallows a trip's worth of Digests.
+ * swallows a trip's worth of pushes.
  */
 export const DEVICE_STALE_AFTER_DAYS = 14;
 

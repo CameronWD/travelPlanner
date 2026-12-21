@@ -115,12 +115,10 @@ describe("PrivacyPage", () => {
     expect(screen.getByText(/Frankfurter/)).toBeInTheDocument();
   });
 
-  // Fix round 1: PushSubscription also stores timezone, a derived device
-  // label and last-seen — "nothing that identifies the Device beyond that"
-  // was false.
-  it("discloses the device timezone and label stored with a push subscription", async () => {
+  it("discloses the device label stored with a push subscription, and no timezone", async () => {
     render(await PrivacyPage());
-    expect(screen.getByText(/timezone that Device last reported/i)).toBeInTheDocument();
+    expect(screen.getByText(/rough device type/i)).toBeInTheDocument();
+    expect(screen.queryByText(/timezone that Device last reported/i)).toBeNull();
   });
 
   // Fix round 1: Activity (every create/update/delete) and FeedbackNote were

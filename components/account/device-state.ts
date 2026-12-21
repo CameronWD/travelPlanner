@@ -5,9 +5,9 @@ import { isStandalone } from "@/lib/standalone";
 /**
  * What THIS browser knows about itself as a **Device** (CONTEXT.md).
  *
- * Three facts live only here and can be obtained nowhere else: whether
- * notification permission is granted, whether a live PushSubscription exists,
- * and what timezone the machine is in. The server can observe none of them —
+ * Two facts live only here and can be obtained nowhere else: whether
+ * notification permission is granted, and whether a live PushSubscription
+ * exists. The server can observe neither of them —
  * which is why a Device that had lost permission went on looking healthy from
  * every angle TEEPEE could see (ADR 0048).
  */

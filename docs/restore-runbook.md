@@ -90,9 +90,7 @@ import it. Table order (from `prisma/schema.prisma`, every model with a
 17. `CalendarFeed`
 18. `JournalEntry`
 19. `Activity`
-20. `DigestPreference`
-21. `DigestDispatch`
-22. `TripSlug` — **last**, and may conflict: `TripSlug.slug` is globally
+20. `TripSlug` — **last**, and may conflict: `TripSlug.slug` is globally
     unique, so if the slug has since been reused by another Trip, this
     import fails on that row. Skip the conflicting row rather than force it
     — the Trip keeps its id-based routes working without its old slug.
@@ -145,6 +143,12 @@ A dump taken before the Review drop has a `User.reviewPermission` column that
 the current `User` table no longer has, so a positional `\copy "User" FROM … CSV
 HEADER` fails; name the surviving columns explicitly. `Review`, `Finding` and
 `AiUsage` no longer exist and are not restored.
+
+A dump taken before the Digest cut holds `DigestPreference`, `DigestDispatch`
+and `CronHeartbeat`, and a `PushSubscription.timezone` column, none of which
+the current schema has. They are not restored: skip the three tables, and if a
+`PushSubscription` row is ever copied across, name its surviving columns
+explicitly.
 
 ## 5. Blobs
 
