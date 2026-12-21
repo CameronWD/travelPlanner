@@ -21,7 +21,7 @@ import { createRateLimiter } from "@/lib/rate-limit";
 export const runtime = "nodejs";
 
 /** Segment config is read statically, so this must stay a literal. */
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 /** Per Traveller, across all their tokens. */
 const limiter = createRateLimiter({ limit: 120, windowMs: 60_000 });

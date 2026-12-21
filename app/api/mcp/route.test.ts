@@ -128,8 +128,8 @@ describe("POST /api/mcp", () => {
     expect(JSON.parse(json.result.content[0].text)).toEqual({ id: "user-1", name: "Ana", email: "user-1@example.com", image: null });
   });
 
-  it("keeps its 300 s duration cap", () => {
-    expect(route.maxDuration).toBe(300);
+  it("keeps its 60 s duration cap", () => {
+    expect(route.maxDuration).toBe(60);
   });
 
   it("rate limits one Traveller past 120 requests a minute, across tokens", async () => {

@@ -34,9 +34,9 @@ describe("clockTime", () => {
 });
 
 describe("SCATTER_W", () => {
-  // The widest weather card (day/page.tsx) is 719px wide at 140px tall below
-  // md. The scene is drawn on the padding box, 4px narrower and 4px shorter.
-  const units = ((719 - 4) * 236) / 136;
+  // The widest weather card (day/page.tsx) is 863px wide at 140px tall below
+  // lg. The scene is drawn on the padding box, 4px narrower and 4px shorter.
+  const units = ((863 - 4) * 236) / 136;
   it("covers the widest card, with a margin", () => {
     expect(SCATTER_W).toBeGreaterThanOrEqual(units + 20);
   });

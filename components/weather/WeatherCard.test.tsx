@@ -82,7 +82,8 @@ describe("WeatherCard — every theme (WEATHER_CARD §7, behaviour not snapshots
     expect(article().querySelectorAll(animated).length).toBeLessThanOrEqual(60);
     cleanup();
     card(wx({ code: 0, current: { tempC: -2, isDay: false } }), { nowLocal: "21:00" }, { isToday: true });
-    expect(article().querySelectorAll(animated).length).toBeLessThanOrEqual(20);
+    expect(article().querySelectorAll(animated).length).toBeLessThanOrEqual(24);
+    expect(CARD_WIDTHS).toEqual({ narrowest: 288, widest: 863 });
   });
   it("far snow and stars reach across the widest card", () => {
     const widestUnits = canvasUnits(CARD_WIDTHS.widest);
