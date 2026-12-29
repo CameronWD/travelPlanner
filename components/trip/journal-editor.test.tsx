@@ -881,6 +881,42 @@ describe("JournalEditor", () => {
     });
   });
 
+  describe("status line sits under the caption box", () => {
+    function expectUnderTheBox() {
+      const box = screen.getByRole("textbox", { name: "Caption" });
+      const status = counter();
+      expect(box.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(box.parentElement).toBe(status.parentElement);
+      expect(status.className).toContain("text-right");
+    }
+
+    it("on a draft", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await user.upload(fileInput(container), new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" }));
+      await screen.findByRole("textbox", { name: "Caption" });
+      expectUnderTheBox();
+    });
+
+    it("on a posted entry with its box open", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      expectUnderTheBox();
+      expect(counter().textContent).toBe("Saved · 12 / 1500");
+    });
+
+    it("on a waiting entry in edit", async () => {
+      const user = userEvent.setup();
+      await store.put(waitingItem());
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await screen.findByText("Trying again soon");
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
+      expectUnderTheBox();
+    });
+  });
+
   describe("date heading", () => {
     it("uses the deterministic formatter, not toLocaleDateString", () => {
       const spy = vi.spyOn(Date.prototype, "toLocaleDateString");
