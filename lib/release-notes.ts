@@ -27,6 +27,10 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    publishedAt: "2026-12-29T12:00:00Z",
+    text: "A Journal caption can now run to 1500 characters, and the count sits under the box as you write.",
+  },
+  {
     publishedAt: "2026-12-21T18:20:00Z",
     text: "The Digest is gone: TEEPEE no longer sends anything to your phone. Reminders, payments due and what's waiting on you are on Home.",
   },
