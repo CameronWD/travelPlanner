@@ -122,7 +122,7 @@ describe("canWriteJournal", () => {
 });
 
 describe("JOURNAL_NOTE_MAX", () => {
-  it("is 500", () => {
-    expect(JOURNAL_NOTE_MAX).toBe(500);
+  it("is 1500", () => {
+    expect(JOURNAL_NOTE_MAX).toBe(1500);
   });
 });

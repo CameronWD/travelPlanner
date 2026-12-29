@@ -266,7 +266,7 @@ describe("saveJournalEntry", () => {
       const result = await saveJournalEntry(TRIP_ID, DATE, "x".repeat(JOURNAL_NOTE_MAX + 1));
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.errors.body).toBeDefined();
+        expect(result.errors.body).toEqual(["Journal entry must be 1500 characters or fewer"]);
       }
       expect(journalUpdateMock).not.toHaveBeenCalled();
     });
@@ -277,8 +277,18 @@ describe("saveJournalEntry", () => {
       expect(journalUpdateMock).toHaveBeenCalled();
     });
 
-    it("accepts an existing 900-char entry saved unchanged", async () => {
-      const legacy = "y".repeat(900);
+    it("saves a caption of exactly 1500 characters", async () => {
+      journalFindUniqueMock.mockResolvedValue({ body: "Market at dusk" });
+      const body = "a".repeat(1500);
+      const result = await saveJournalEntry(TRIP_ID, DATE, body);
+      expect(result.success).toBe(true);
+      expect(journalUpdateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { body } }),
+      );
+    });
+
+    it("accepts an existing 1900-char entry saved unchanged", async () => {
+      const legacy = "y".repeat(1900);
       journalFindUniqueMock.mockResolvedValue({ body: legacy });
       const result = await saveJournalEntry(TRIP_ID, DATE, legacy);
       expect(result.success).toBe(true);
@@ -287,8 +297,8 @@ describe("saveJournalEntry", () => {
       );
     });
 
-    it("refuses an existing 900-char entry edited but still over the cap", async () => {
-      const legacy = "y".repeat(900);
+    it("refuses an existing 1900-char entry edited but still over the cap", async () => {
+      const legacy = "y".repeat(1900);
       const edited = legacy.slice(0, -1) + "z";
       journalFindUniqueMock.mockResolvedValue({ body: legacy });
       const result = await saveJournalEntry(TRIP_ID, DATE, edited);
@@ -296,8 +306,8 @@ describe("saveJournalEntry", () => {
       expect(journalUpdateMock).not.toHaveBeenCalled();
     });
 
-    it("accepts an existing 900-char entry shortened under the cap", async () => {
-      const legacy = "y".repeat(900);
+    it("accepts an existing 1900-char entry shortened under the cap", async () => {
+      const legacy = "y".repeat(1900);
       const shortened = "z".repeat(200);
       journalFindUniqueMock.mockResolvedValue({ body: legacy });
       const result = await saveJournalEntry(TRIP_ID, DATE, shortened);

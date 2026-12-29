@@ -62,20 +62,17 @@ type Tilt = "left" | "right";
 
 function EntryLayout({
   dateLabel,
-  status,
   photo,
   children,
 }: {
   dateLabel: string;
-  status?: React.ReactNode;
   photo: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center">
         <span className="font-display text-body font-extrabold tracking-[-0.02em] text-foreground">{dateLabel}</span>
-        {status}
       </div>
       <div className="@container min-w-0">
         <div className="flex min-w-0 flex-col items-center gap-3 @[480px]:flex-row">
@@ -89,7 +86,7 @@ function EntryLayout({
 
 function CaptionStatus({ label, length }: { label?: string; length: number }) {
   return (
-    <p role="status" aria-live="polite" className="text-caption font-semibold text-teal-text">
+    <p role="status" aria-live="polite" className="text-right text-caption font-semibold text-teal-text">
       {label ? `${label} · ` : null}
       <span className={length > JOURNAL_NOTE_MAX ? "text-destructive" : undefined}>
         {length} / {JOURNAL_NOTE_MAX}
@@ -409,12 +406,14 @@ function PostedEntry({
       </p>
       <EntryLayout
         dateLabel={dateLabel}
-        status={boxOpen ? <CaptionStatus label={savedLabel} length={body.length} /> : null}
         photo={<PostedPhoto photo={photo} tilt={tilt} cap={cap} onRemove={handleDelete} isRemoving={isDeleting} />}
       >
         {boxOpen ? (
           <>
-            <CaptionField value={body} onChange={handleBodyChange} inputRef={captionRef} />
+            <div className="space-y-1">
+              <CaptionField value={body} onChange={handleBodyChange} inputRef={captionRef} />
+              <CaptionStatus label={savedLabel} length={body.length} />
+            </div>
 
             {overCap ? (
               <p className="text-meta font-semibold text-destructive">Shorten to under {JOURNAL_NOTE_MAX} to edit</p>
@@ -603,7 +602,6 @@ function DraftEntry({
       {dialog}
       <EntryLayout
         dateLabel={dateLabel}
-        status={<CaptionStatus length={caption.length} />}
         photo={
           <>
             {picker}
@@ -628,7 +626,10 @@ function DraftEntry({
           </>
         }
       >
-        <CaptionField value={caption} onChange={setCaption} disabled={posting} />
+        <div className="space-y-1">
+          <CaptionField value={caption} onChange={setCaption} disabled={posting} />
+          <CaptionStatus length={caption.length} />
+        </div>
         <HiddenSwitch
           id={hiddenId}
           checked={hidden}
@@ -759,7 +760,6 @@ function WaitingEntry({
       {dialog}
       <EntryLayout
         dateLabel={dateLabel}
-        status={edit ? <CaptionStatus length={edit.caption.length} /> : null}
         photo={
           src && !unreadable ? (
             <JournalPolaroid
@@ -818,7 +818,10 @@ function WaitingEntry({
           </>
         ) : edit ? (
           <>
-            <CaptionField value={edit.caption} onChange={(caption) => onEditChange({ ...edit, caption })} />
+            <div className="space-y-1">
+              <CaptionField value={edit.caption} onChange={(caption) => onEditChange({ ...edit, caption })} />
+              <CaptionStatus length={edit.caption.length} />
+            </div>
             <HiddenSwitch
               id={hiddenId}
               checked={edit.hidden}

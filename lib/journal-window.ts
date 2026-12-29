@@ -15,7 +15,7 @@
 import { addDays, daysBetween } from "@/lib/dates";
 
 /** Server-enforced cap on a Journal note's length for new or changed text. */
-export const JOURNAL_NOTE_MAX = 500;
+export const JOURNAL_NOTE_MAX = 1500;
 
 export interface JournalWindowInput {
   startDate: string | null;
@@ -68,7 +68,7 @@ export function canWriteJournal(
 
 /**
  * Whether a Journal body should be refused for length (spec K): new or
- * changed text is capped at `JOURNAL_NOTE_MAX` (500) chars. A legacy entry
+ * changed text is capped at `JOURNAL_NOTE_MAX` (1500) chars. A legacy entry
  * already longer than that stays editable — but only by shortening: saving
  * it back byte-for-byte unchanged is exempt from the cap (it isn't "new or
  * changed"), while any edit that is still over the cap is refused.

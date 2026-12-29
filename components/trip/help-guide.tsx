@@ -1151,7 +1151,7 @@ export function HelpGuide({
                 Journal
               </Go>{" "}
               is a photo a day while you&rsquo;re away. Each traveller adds
-              their own photo per day, with a caption if they like (up to 500
+              their own photo per day, with a caption if they like (up to 1500
               characters), and everyone on the trip sees them side by side, so
               two of you never write over each other.
             </p>

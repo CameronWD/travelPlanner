@@ -107,7 +107,7 @@ function waitingItem(overrides: Partial<Extract<OutboxItem, { kind: "journal" }>
   } as OutboxItem;
 }
 
-const counter = () => screen.getAllByRole("status").find((el) => / \/ 500/.test(el.textContent ?? ""))!;
+const counter = () => screen.getAllByRole("status").find((el) => / \/ 1500/.test(el.textContent ?? ""))!;
 
 async function openPhotoDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "View photo beach.jpg" }));
@@ -685,7 +685,7 @@ describe("JournalEditor", () => {
       await user.click(save);
       expect(await screen.findByText("Hello world!")).toBeInTheDocument();
       expect(saveJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01", "Hello world!");
-      expect(screen.queryByText(/ \/ 500/)).toBeNull();
+      expect(screen.queryByText(/ \/ 1500/)).toBeNull();
       expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     });
 
@@ -728,7 +728,7 @@ describe("JournalEditor", () => {
       expect(screen.getByText("Mama Bubbele")).toBeInTheDocument();
       expect(screen.queryByRole("textbox", { name: "Caption" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-      expect(screen.queryByText(/ \/ 500/)).toBeNull();
+      expect(screen.queryByText(/ \/ 1500/)).toBeNull();
       expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     });
 
@@ -743,7 +743,7 @@ describe("JournalEditor", () => {
       render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
       await user.click(screen.getByRole("button", { name: "Edit" }));
       expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Mama Bubbele");
-      expect(counter().textContent).toBe("Saved · 12 / 500");
+      expect(counter().textContent).toBe("Saved · 12 / 1500");
       expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
@@ -798,14 +798,14 @@ describe("JournalEditor", () => {
       expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     });
 
-    it("a caption over 500 characters shows whole, and says to shorten it only in the box", async () => {
+    it("a caption over 1500 characters shows whole, and says to shorten it only in the box", async () => {
       const user = userEvent.setup();
-      const longBody = "x".repeat(600);
+      const longBody = "x".repeat(1600);
       render(<JournalEditor {...BASE_PROPS} initialBody={longBody} />);
       expect(screen.getByText(longBody)).toBeInTheDocument();
-      expect(screen.queryByText(/shorten to under 500 to edit/i)).toBeNull();
+      expect(screen.queryByText(/shorten to under 1500 to edit/i)).toBeNull();
       await user.click(screen.getByRole("button", { name: "Edit" }));
-      expect(screen.getByText(/shorten to under 500 to edit/i)).toBeInTheDocument();
+      expect(screen.getByText(/shorten to under 1500 to edit/i)).toBeInTheDocument();
     });
   });
 
@@ -878,6 +878,42 @@ describe("JournalEditor", () => {
       await user.type(caption, "{Backspace}");
       expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Mama Bubbele!");
       expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    });
+  });
+
+  describe("status line sits under the caption box", () => {
+    function expectUnderTheBox() {
+      const box = screen.getByRole("textbox", { name: "Caption" });
+      const status = counter();
+      expect(box.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(box.parentElement).toBe(status.parentElement);
+      expect(status.className).toContain("text-right");
+    }
+
+    it("on a draft", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await user.upload(fileInput(container), new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" }));
+      await screen.findByRole("textbox", { name: "Caption" });
+      expectUnderTheBox();
+    });
+
+    it("on a posted entry with its box open", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      expectUnderTheBox();
+      expect(counter().textContent).toBe("Saved · 12 / 1500");
+    });
+
+    it("on a waiting entry in edit", async () => {
+      const user = userEvent.setup();
+      await store.put(waitingItem());
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await screen.findByText("Trying again soon");
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
+      expectUnderTheBox();
     });
   });
 
@@ -1077,10 +1113,10 @@ describe("JournalEditor", () => {
     });
   });
 
-  // Spec K: a visible "n / 500" counter, server-enforced on new/changed text
+  // Spec K: a visible "n / 1500" counter, server-enforced on new/changed text
   // (lib/journal-window.ts JOURNAL_NOTE_MAX). The client mirrors the same
   // rule (journalBodyExceedsLimit) so Save is disabled before the round trip.
-  describe("500-char counter (Task 7 / spec K)", () => {
+  describe("1500-char counter (Task 7 / spec K)", () => {
     it("updates the counter as you type", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
@@ -1089,26 +1125,26 @@ describe("JournalEditor", () => {
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.type(textarea, "Hello");
 
-      expect(counter().textContent).toContain("5 / 500");
+      expect(counter().textContent).toContain("5 / 1500");
     });
 
-    it("turns the counter destructive and disables Save once new text exceeds 500 characters", async () => {
+    it("turns the counter destructive and disables Save once new text exceeds 1500 characters", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
       await user.click(screen.getByRole("button", { name: "Add a caption" }));
 
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.click(textarea);
-      fireEvent.change(textarea, { target: { value: "a".repeat(501) } });
+      fireEvent.change(textarea, { target: { value: "a".repeat(1501) } });
 
       const status = counter();
-      expect(status.textContent).toContain("501 / 500");
+      expect(status.textContent).toContain("1501 / 1500");
       expect(status.querySelector(".text-destructive")).not.toBeNull();
 
       const saveButton = screen.getByRole("button", { name: /^save$/i });
       expect(saveButton).toBeDisabled();
       expect(
-        screen.getByText(/shorten to under 500 to edit/i),
+        screen.getByText(/shorten to under 1500 to edit/i),
       ).toBeInTheDocument();
     });
 
@@ -1117,7 +1153,7 @@ describe("JournalEditor", () => {
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
       await user.click(screen.getByRole("button", { name: "Add a caption" }));
       const textarea = screen.getByRole("textbox", { name: "Caption" });
-      fireEvent.change(textarea, { target: { value: "a".repeat(501) } });
+      fireEvent.change(textarea, { target: { value: "a".repeat(1501) } });
       fireEvent.blur(textarea);
 
       expect(saveJournalEntry).not.toHaveBeenCalled();
@@ -1128,37 +1164,47 @@ describe("JournalEditor", () => {
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
       await user.click(screen.getByRole("button", { name: "Add a caption" }));
       const textarea = screen.getByRole("textbox", { name: "Caption" });
-      fireEvent.change(textarea, { target: { value: "a".repeat(501) } });
+      fireEvent.change(textarea, { target: { value: "a".repeat(1501) } });
       fireEvent.change(textarea, { target: { value: "a".repeat(400) } });
 
       expect(screen.getByRole("button", { name: /^save$/i })).not.toBeDisabled();
-      expect(screen.queryByText(/shorten to under 500 to edit/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/shorten to under 1500 to edit/i)).not.toBeInTheDocument();
     });
 
-    it("keeps a legacy note already over 500 chars fully visible and editable, with a shorten-to-edit note, but does not block on the unchanged text", async () => {
+    it("keeps a legacy note already over 1500 chars fully visible and editable, with a shorten-to-edit note, but does not block on the unchanged text", async () => {
       const user = userEvent.setup();
-      const longBody = "x".repeat(600);
+      const longBody = "x".repeat(1600);
       render(<JournalEditor {...BASE_PROPS} initialBody={longBody} />);
       await user.click(screen.getByRole("button", { name: "Edit" }));
 
       const textarea = screen.getByRole("textbox", { name: "Caption" }) as HTMLTextAreaElement;
       // Full legacy text is present, not truncated.
-      expect(textarea.value).toHaveLength(600);
-      expect(counter().textContent).toContain("600 / 500");
+      expect(textarea.value).toHaveLength(1600);
+      expect(counter().textContent).toContain("1600 / 1500");
       // Unchanged from what's stored — no unsaved changes, so no destructive
       // Save-blocking state; the shorten note reflects the length regardless.
-      expect(screen.getByText(/shorten to under 500 to edit/i)).toBeInTheDocument();
+      expect(screen.getByText(/shorten to under 1500 to edit/i)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+    });
+
+    it("a stored caption of 600 characters edits freely", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody={"a".repeat(600)} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+
+      expect(screen.queryByText(/shorten to under/i)).toBeNull();
+      expect(counter().textContent).toContain("600 / 1500");
+      expect(counter().querySelector(".text-destructive")).toBeNull();
     });
 
     it("refuses to save a legacy over-limit entry that was edited but is still over the limit", async () => {
       const user = userEvent.setup();
-      const longBody = "x".repeat(600);
+      const longBody = "x".repeat(1600);
       render(<JournalEditor {...BASE_PROPS} initialBody={longBody} />);
       await user.click(screen.getByRole("button", { name: "Edit" }));
 
       const textarea = screen.getByRole("textbox", { name: "Caption" });
-      fireEvent.change(textarea, { target: { value: "y".repeat(550) } });
+      fireEvent.change(textarea, { target: { value: "y".repeat(1550) } });
 
       expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     });
@@ -1167,12 +1213,12 @@ describe("JournalEditor", () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
       await user.click(screen.getByRole("button", { name: "Add a caption" }));
-      expect(counter().textContent).toBe("Saved · 0 / 500");
+      expect(counter().textContent).toBe("Saved · 0 / 1500");
       await user.type(screen.getByRole("textbox", { name: "Caption" }), "Hi");
-      expect(counter().textContent).toBe("Unsaved changes · 2 / 500");
+      expect(counter().textContent).toBe("Unsaved changes · 2 / 1500");
       await user.click(screen.getByRole("button", { name: "Save" }));
       expect(await screen.findByText("Hi")).toBeInTheDocument();
-      expect(screen.queryByText(/ \/ 500/)).toBeNull();
+      expect(screen.queryByText(/ \/ 1500/)).toBeNull();
     });
   });
 

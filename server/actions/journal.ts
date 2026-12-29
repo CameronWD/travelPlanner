@@ -54,7 +54,7 @@ export interface SaveJournalEntryOpts {
  * - Validates date (YYYY-MM-DD) and trims the body.
  * - Window-checked (spec K / ADR 0058): refused when the day hasn't arrived
  *   yet in the Trip's local "today", or for a date-less Trip.
- * - Length-checked (spec K): new or changed text over JOURNAL_NOTE_MAX (500)
+ * - Length-checked (spec K): new or changed text over JOURNAL_NOTE_MAX (1500)
  *   chars is refused. A legacy entry already longer than that stays
  *   editable, but only by shortening — resaving it unchanged is exempt.
  * - Empty body clears the caption; the entry and its photo stay.
