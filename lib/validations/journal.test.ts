@@ -80,18 +80,18 @@ describe("journalBodyExceedsLimit", () => {
   });
 
   it("accepts a legacy long body resaved byte-for-byte unchanged", () => {
-    const legacy = "y".repeat(900);
+    const legacy = "y".repeat(1900);
     expect(journalBodyExceedsLimit(legacy, legacy)).toBe(false);
   });
 
   it("refuses a legacy long body that was edited and is still over the cap", () => {
-    const legacy = "y".repeat(900);
-    const edited = legacy.slice(0, -1) + "z"; // one char different, still 900 long
+    const legacy = "y".repeat(1900);
+    const edited = legacy.slice(0, -1) + "z"; // one char different, still 1900 long
     expect(journalBodyExceedsLimit(edited, legacy)).toBe(true);
   });
 
   it("accepts a legacy long body shortened to under the cap", () => {
-    const legacy = "y".repeat(900);
+    const legacy = "y".repeat(1900);
     const shortened = "y".repeat(400);
     expect(journalBodyExceedsLimit(shortened, legacy)).toBe(false);
   });

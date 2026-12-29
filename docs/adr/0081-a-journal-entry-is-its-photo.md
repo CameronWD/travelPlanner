@@ -20,8 +20,9 @@ in pictures: every entry has a photo, and text only ever describes it.
 
 1. **An entry is one `JournalEntry` row with a required, unique `photoId`**
    pointing at its Attachment. `body` is the optional caption (still up to
-   `JOURNAL_NOTE_MAX`, 500 characters). The database, not the application,
-   refuses an entry without a photo, or a photo shared by two entries.
+   `JOURNAL_NOTE_MAX` characters, 1500 since 2026-12-29). The
+   database, not the application, refuses an entry without a photo, or a
+   photo shared by two entries.
 2. **Removing the photo removes the entry**, caption included, after a confirm.
    Replacing the photo keeps the caption.
 3. **Data that breaks the rule is removed by the migration:** text-only entries
