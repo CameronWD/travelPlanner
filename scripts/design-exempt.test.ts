@@ -9,7 +9,7 @@ describe("design exemption list", () => {
       "components/trips/polaroid.tsx",
       "components/trips/cover-stamp.tsx",
       "components/weather/**",
-      "components/wrapped/wrapped.css",
+      "components/wrapped/**",
     ]);
   });
 

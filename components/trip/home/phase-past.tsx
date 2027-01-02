@@ -16,6 +16,7 @@ import { routeMapCanDraw } from "@/lib/route-map";
 import { PastDesktopGrid } from "@/components/trip/home/desktop/desktop-home-grid";
 import { CountdownTile, type CountdownTileProps } from "@/components/trip/home/desktop/countdown-tile";
 import { HOME_GRID_GAP, HOME_STACK } from "@/components/trip/home/spacing";
+import { WrappedWayIn } from "@/components/wrapped/wrapped-way-in";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -170,6 +171,8 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
     />
   );
 
+  const wrappedWayIn = <WrappedWayIn href={tripPath(ref, "/wrapped")} nights={totalNights} stops={stopCount} />;
+
   const ctas = (
     <div className={PAST_CTAS_ROW_CLASS}>
       <Button asChild variant="primary" className="sm:flex-1 lg:flex-none">
@@ -196,32 +199,35 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
   // ---------------------------------------------------------------------------
   if (layout === "desktop") {
     return (
-      <PastDesktopGrid
-        hasCover={cover != null}
-        countdown={
-          <CountdownTile
-            href={tripPath(ref, "/plan")}
-            status={phaseLabel("past")}
-            countdown={{ kind: "home" }}
-            firstLeg={null}
-            cover={cover}
-            tripId={tripId}
-          />
-        }
-        wrap={
-          <Card radius="xl" shadow={3} className="flex min-h-0 flex-col gap-4 p-6">
-            {wrapHeading}
-            {/* Heading→CTAs gap inside this one Card — inner-tile content,
-                out of scope for the between-cards rule (spacing.ts); left at
-                its pre-existing gap-3. Named in the spacing.test.ts guard's
-                allowlist for the same reason. */}
-            <div className="flex flex-col gap-3">{ctas}</div>
-          </Card>
-        }
-        stats={[nightsStat, costStat, paidStat("h-full")]}
-        nextSteps={nextSteps}
-        map={routeMapAt(320, "desktop")}
-      />
+      <div className={HOME_STACK}>
+        {wrappedWayIn}
+        <PastDesktopGrid
+          hasCover={cover != null}
+          countdown={
+            <CountdownTile
+              href={tripPath(ref, "/plan")}
+              status={phaseLabel("past")}
+              countdown={{ kind: "home" }}
+              firstLeg={null}
+              cover={cover}
+              tripId={tripId}
+            />
+          }
+          wrap={
+            <Card radius="xl" shadow={3} className="flex min-h-0 flex-col gap-4 p-6">
+              {wrapHeading}
+              {/* Heading→CTAs gap inside this one Card — inner-tile content,
+                  out of scope for the between-cards rule (spacing.ts); left at
+                  its pre-existing gap-3. Named in the spacing.test.ts guard's
+                  allowlist for the same reason. */}
+              <div className="flex flex-col gap-3">{ctas}</div>
+            </Card>
+          }
+          stats={[nightsStat, costStat, paidStat("h-full")]}
+          nextSteps={nextSteps}
+          map={routeMapAt(320, "desktop")}
+        />
+      </div>
     );
   }
 
@@ -232,6 +238,7 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
   // ---------------------------------------------------------------------------
   return (
     <div className={HOME_STACK}>
+      {wrappedWayIn}
       {coverIsPhoto || !routeMapCanDraw(mapStops) ? phoneCover : null}
       {recap}
       <div className={PAST_DESKTOP_GRID_CLASS} data-testid="past-grid">

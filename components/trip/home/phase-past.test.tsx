@@ -76,6 +76,8 @@ import React from "react";
 
 const { PAST_DESKTOP_GRID_CLASS, PAST_CTAS_ROW_CLASS, PhasePast } = await import("./phase-past");
 const { RouteMapLoader } = await import("@/components/trip/route-map-loader");
+const { PastDesktopGrid } = await import("@/components/trip/home/desktop/desktop-home-grid");
+const { WrappedWayIn } = await import("@/components/wrapped/wrapped-way-in");
 
 // Server components aren't run through a renderer here (see file-header note),
 // so a mocked child is never actually invoked. To assert its props without
@@ -251,10 +253,21 @@ describe("PhasePast route map order (ADR 0038)", () => {
     stopFindManyMock.mockResolvedValue([
       { id: "rome", name: "Rome", lat: 41.9, lng: 12.5, timezone: "Europe/Rome", arriveDate: "2026-01-08", departDate: "2026-01-10", sortOrder: 0 },
     ]);
-    const tree = (await PhasePast({ tripId: "trip-1", userId: "u-viewer", trip: baseTrip, layout: "desktop", cover: null })) as unknown as {
-      props: { map: { props: Record<string, unknown> } };
-    };
-    expect(tree.props.map.props.mountWhen).toBe("desktop");
+    const tree = await PhasePast({ tripId: "trip-1", userId: "u-viewer", trip: baseTrip, layout: "desktop", cover: null });
+    const map = findElementByType(tree, PastDesktopGrid)!.props.map as { props: Record<string, unknown> };
+    expect(map.props.mountWhen).toBe("desktop");
+  });
+
+  it("puts the way into Trip wrapped above everything else in both layouts", async () => {
+    stopFindManyMock.mockResolvedValue([]);
+    for (const layout of ["phone", "desktop"] as const) {
+      const tree = (await PhasePast({
+        tripId: "trip-1", userId: "u-viewer", trip: baseTrip, layout, phoneCover: <div data-testid="phone-cover" />,
+      })) as unknown as { props: { children: unknown[] } };
+      const first = tree.props.children[0] as { type: unknown; props: Record<string, unknown> };
+      expect(first.type).toBe(WrappedWayIn);
+      expect(first.props).toMatchObject({ href: "/trips/trip-1/wrapped", stops: 0 });
+    }
   });
 });
 
@@ -306,9 +319,9 @@ describe("PhasePast Playground kit restyle (Task 10b)", () => {
     return div;
   }
 
-  it("leads with the 'That's a wrap' heading and the kit Summary stat row (teal nights · sun cost · lilac paid)", async () => {
+  it("leads with the 'That's a wrap' heading, after the way into Trip wrapped, and the kit Summary stat row (teal nights · sun cost · lilac paid)", async () => {
     const div = await dom();
-    expect(div.querySelector("h2")?.textContent).toBe("That’s a wrap");
+    expect([...div.querySelectorAll("h2")].slice(0, 2).map((h) => h.textContent)).toEqual(["Trip wrapped", "That’s a wrap"]);
     const statCard = (label: string) =>
       [...div.querySelectorAll(".text-label")].find((el) => el.textContent === label)!.parentElement!;
     expect(statCard("Nights").className).toMatch(/\bbg-teal\b/);
