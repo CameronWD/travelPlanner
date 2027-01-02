@@ -164,6 +164,7 @@ const TRIP = {
   homeLat: null,
   homeLng: null,
   roundTrip: false,
+  wrappedAt: new Date("2020-12-10T09:00:00Z"),
 };
 
 const STOPS = [
@@ -1236,6 +1237,40 @@ describe("SharePage — after the trip (spec 2026-12-04 R5)", () => {
     expect(stopRows(container).map((r) => r.textContent)).toEqual(["1Munich · 6–8 Dec · 2 nights", "2London · 8–9 Dec · 1 night"]);
     expect(screen.getByTestId("route-map")).toBeInTheDocument();
     expect(cell(container, "cta")).toHaveTextContent("Planned with Teepee. Plan your own trip");
+  });
+});
+
+describe("SharePage — the way in to Trip wrapped (spec 2027-01-02 §1)", () => {
+  const wayIn = () => screen.queryByRole("link", { name: "Watch it" });
+
+  it("sits directly under the trip card once the Trip is Past, in a row of its own", async () => {
+    const { container } = await renderStage("after");
+    expect(wayIn()).toHaveAttribute("href", "/share/eu-christmas-tok/wrapped");
+    expect(screen.getByText("3 nights and 2 Stops, looked back on.")).toBeInTheDocument();
+    const hero = container.querySelector<HTMLElement>("[data-share-section='hero']")!;
+    expect(hero.contains(wayIn())).toBe(false);
+    expect(hero.nextElementSibling!.contains(wayIn())).toBe(true);
+  });
+
+  it("counts the Stops its opening card counts: dated, and not inside a Surprise", async () => {
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s2"] }));
+    await renderStage("after", {}, [{ ...STOPS[1], id: "s3", name: "Oslo", arriveDate: null, departDate: null, sortOrder: 2 }]);
+    expect(screen.getByText("3 nights and 1 Stop, looked back on.")).toBeInTheDocument();
+  });
+
+  it("is absent when the link does not share the Journal", async () => {
+    await renderStage("after", { includeJournal: false });
+    expect(wayIn()).toBeNull();
+  });
+
+  it("is absent until the Trip is wrapped", async () => {
+    await renderStage("after", { trip: { ...TRIP, wrappedAt: null } });
+    expect(wayIn()).toBeNull();
+  });
+
+  it.each(["before", "during"] as const)("is absent %s the Trip", async (stage) => {
+    await renderStage(stage);
+    expect(wayIn()).toBeNull();
   });
 });
 

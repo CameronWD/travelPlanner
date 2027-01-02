@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata, Route, Viewport } from "next";
 import { db } from "@/lib/db";
@@ -66,6 +66,7 @@ import { buildLately } from "@/lib/share/lately";
 import { ShareCta, ShareFooter } from "./share-cta";
 import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareVisitRecorder } from "@/components/share-visits/share-visit-recorder";
+import { WrappedWayIn } from "@/components/wrapped/wrapped-way-in";
 import { ShareReveal } from "./share-reveal";
 import { SnackScoreboard } from "./snack-scoreboard";
 import { buildShareRows, MODE_LABELS, type ShareRowModel } from "./share-rows";
@@ -947,23 +948,35 @@ export default async function SharePage({
       <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-2 sm:px-6 lg:px-12 lg:pt-8">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (
-            <div key={key} data-share-section={key} className={cn("min-w-0", PLACEMENT[stage][key], spansColumns && key === "map" && "lg:col-span-2")}>
-              <div className={cn(STICKY_SECTION[stage] === key && !mapTally ? STICK : undefined, (key === "route" || key === "right-now" || (key === "hero" && STICKY_SECTION[stage] !== "hero")) && "lg:h-full", mapTally && key === "map" && "lg:flex lg:h-full lg:flex-col lg:gap-6")}>
-                {/* MOTION.md S1: the hero drops in on its own; every section below
-                    rises in as it scrolls into view, the two columns of a desktop
-                    row 60ms apart. */}
-                {key === "hero" ? section(key) : (
-                  <ShareReveal index={i % 2} className={key === "route" || key === "right-now" ? "lg:h-full" : undefined}>
-                    {section(key)}
-                  </ShareReveal>
-                )}
-                {mapTally && key === "map" && (
-                  <div data-slot="share-map-tally" className="hidden lg:block lg:flex-1">
-                    <ShareTally {...shareTally(stops, totalNights)} fill />
-                  </div>
-                )}
+            <Fragment key={key}>
+              <div data-share-section={key} className={cn("min-w-0", PLACEMENT[stage][key], spansColumns && key === "map" && "lg:col-span-2")}>
+                <div className={cn(STICKY_SECTION[stage] === key && !mapTally ? STICK : undefined, (key === "route" || key === "right-now" || (key === "hero" && STICKY_SECTION[stage] !== "hero")) && "lg:h-full", mapTally && key === "map" && "lg:flex lg:h-full lg:flex-col lg:gap-6")}>
+                  {/* MOTION.md S1: the hero drops in on its own; every section below
+                      rises in as it scrolls into view, the two columns of a desktop
+                      row 60ms apart. */}
+                  {key === "hero" ? section(key) : (
+                    <ShareReveal index={i % 2} className={key === "route" || key === "right-now" ? "lg:h-full" : undefined}>
+                      {section(key)}
+                    </ShareReveal>
+                  )}
+                  {mapTally && key === "map" && (
+                    <div data-slot="share-map-tally" className="hidden lg:block lg:flex-1">
+                      <ShareTally {...shareTally(stops, totalNights)} fill />
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+              {key === "hero" && stage === "after" && shareLink.includeJournal && trip.wrappedAt && (
+                // A row of its own: the trip card is height: 100% of its cell and would push a sibling out of it.
+                <div className={cn("min-w-0", PLACEMENT.after.hero)}>
+                  <WrappedWayIn
+                    href={`/share/${token}/wrapped`}
+                    nights={totalNights}
+                    stops={scheduled.filter((s) => !v.hiddenStopIds.includes(s.id)).length}
+                  />
+                </div>
+              )}
+            </Fragment>
           ))}
         </div>
         <ShareFooter />

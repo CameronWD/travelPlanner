@@ -48,6 +48,7 @@ export const TRIP_SHELL_SELECT = {
   coverFocalY: true,
   coverAspect: true,
   deletedAt: true,
+  wrappedAt: true,
   members: {
     select: {
       user: {

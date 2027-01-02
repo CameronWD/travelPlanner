@@ -6,6 +6,7 @@ const ok = { token: "eu-christmas-ab12cd", page: "share", visitorCode: "3f2b8c1e
 describe("parseShareVisit", () => {
   it("accepts a well-formed record", () => expect(parseShareVisit(ok)).toEqual(ok));
   it("accepts the snack board page", () => expect(parseShareVisit({ ...ok, page: "snacks" })).toEqual({ ...ok, page: "snacks" }));
+  it("accepts the Trip wrapped page", () => expect(parseShareVisit({ ...ok, page: "wrapped" })).toEqual({ ...ok, page: "wrapped" }));
   it.each([
     ["an unknown page", { ...ok, page: "plan" }],
     ["a visitor code with a space", { ...ok, visitorCode: "mum and dad 1234567" }],

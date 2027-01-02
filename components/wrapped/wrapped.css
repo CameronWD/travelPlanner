@@ -1,0 +1,175 @@
+/* ============================================================
+   Trip wrapped: Story cards. Copy from here.
+   Tokens follow Teepee's Playground system.
+   ============================================================ */
+.tw{
+  --ink:#1D1D1B; --cream:#FFFBF3; --white:#FFFFFF; --coral:#FF6B4A;
+  --sky:#8AD6F5; --sun:#FFD166; --leaf:#A6D96A; --lilac:#C7A2FF; --pink:#FF9EC4; --teal:#5BC0BE;
+  /* photo placeholder tints: the Stop colour mixed 60/40 with white */
+  --sky-t:#BAE6F9; --sun-t:#FFE3A3; --leaf-t:#CAE8A6; --lilac-t:#DDC7FF; --pink-t:#FFC5DC; --teal-t:#9DD9D8; --coral-t:#FFA692;
+  --display:var(--font-display-google,'Bricolage Grotesque'),'Arial Black',system-ui,sans-serif;
+  --body:var(--font-sans-google,'Plus Jakarta Sans'),system-ui,sans-serif;
+  --line:2px solid var(--ink);
+}
+
+/* ---- the card shell ------------------------------------------------ */
+/* One card = one screen on a phone (width 100%, height 100dvh).
+   On desktop it keeps a phone-card width of 402px; height is min(874px, viewport - 120px).
+   Every layout is a flex column, so a shorter card still works (tested down to 720px tall). */
+.tw{
+  --bg:var(--cream); --fg:var(--ink); --edge:var(--ink); --shadow:var(--ink);
+  box-sizing:border-box; width:100%; height:100%;
+  display:flex; flex-direction:column; padding:14px 22px 26px;
+  background:var(--bg); color:var(--fg);
+  border:2px solid var(--edge); border-radius:20px; box-shadow:6px 6px 0 var(--shadow);
+  overflow:hidden; position:relative; font-family:var(--body);
+}
+.tw *{box-sizing:border-box}
+.tw h1,.tw h2,.tw p{margin:0}
+.tw--dark{--bg:var(--ink); --fg:var(--cream); --edge:var(--cream); --shadow:#000}
+.tw--coral{--bg:var(--coral)} .tw--sun{--bg:var(--sun)} .tw--leaf{--bg:var(--leaf)} .tw--lilac{--bg:var(--lilac)}
+.tw--pink{--bg:var(--pink)} .tw--teal{--bg:var(--teal)} .tw--sky{--bg:var(--sky)}
+
+/* ---- chrome: progress, who, close ----------------------------------- */
+.tw-progress{display:flex; gap:4px}
+.tw-progress i{flex:1; height:4px; border-radius:2px; background:currentColor; opacity:.25}
+.tw-progress i.is-done{opacity:1}
+.tw-meta{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px}
+.tw-who{display:flex; align-items:center; gap:10px; min-width:0; font-size:13px; font-weight:700}
+.tw-avs{display:flex}
+.tw-av{width:30px; height:30px; border-radius:50%; border:2px solid var(--ink); display:inline-flex; align-items:center;
+  justify-content:center; font-size:12px; font-weight:800; flex-shrink:0; background:var(--coral); color:var(--ink)}
+.tw-av--b{background:var(--ink); color:var(--cream); border-color:var(--bg); margin-left:-8px}
+.tw--dark .tw-av--b,.tw-av--b.on-dark{background:var(--cream); color:var(--ink); border-color:var(--ink)}
+.tw-av--sm{width:24px; height:24px; font-size:10px}
+.tw-av--lg{width:44px; height:44px; font-size:18px}
+.tw-close{width:40px; height:40px; border-radius:50%; border:var(--line); background:var(--white); color:var(--ink);
+  display:inline-flex; align-items:center; justify-content:center; padding:0; flex-shrink:0; cursor:pointer}
+.tw-close svg{width:18px; height:18px}
+.tw-body{flex:1; min-height:0; display:flex; flex-direction:column; margin-top:22px}
+.tw-body > *{flex-shrink:0} /* fixed pieces never squash; only the flexible areas below give way */
+.tw-body > .tw-fan,.tw-body > .tw-scatter,.tw-body > .tw-route{flex-shrink:1}
+
+/* ---- type --------------------------------------------------------- */
+.tw-kicker{font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; line-height:1.3}
+.tw-h{font-family:var(--display); font-weight:800; letter-spacing:-.035em; line-height:.95}
+.tw-h--hero{font-size:60px} .tw-h--xl{font-size:44px} .tw-h--l{font-size:38px} .tw-h--m{font-size:32px}
+.tw-num{font-family:var(--display); font-weight:800; letter-spacing:-.035em; line-height:.9}
+.tw-line{font-family:var(--display); font-weight:800; font-size:24px; line-height:1.1; letter-spacing:-.02em}
+.tw-foot{font-size:15px; font-weight:700; line-height:1.4; margin-top:auto; padding-top:12px}
+.tw-small{font-size:12px; font-weight:600; opacity:.8}
+.tw-pill{display:inline-flex; align-items:center; gap:8px; align-self:flex-start; background:var(--white); color:var(--ink);
+  border:var(--line); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:800; letter-spacing:.06em}
+.tw-pill::before{content:""; width:9px; height:9px; border-radius:50%; background:var(--coral)}
+.tw-tag{display:inline-flex; align-items:center; border:var(--line); border-radius:999px; padding:3px 9px;
+  font-size:11px; font-weight:700; background:var(--white); color:var(--ink); line-height:1.3}
+.tw-dot{width:14px; height:14px; border-radius:50%; border:var(--line); background:var(--c); flex-shrink:0; display:inline-block}
+
+/* ---- photos ------------------------------------------------------- */
+/* A polaroid: white frame, the photo inside keeps its own shape (--ratio), cropped with object-fit:cover.
+   Set --w for size and --r for the tilt. */
+.tw-pol{width:var(--w,140px); flex-shrink:0; background:var(--white); border:var(--line); border-radius:6px;
+  padding:6% 6% 0; box-shadow:3px 3px 0 var(--shadow); transform:rotate(var(--r,0deg)); color:var(--ink)}
+.tw-pol img,.tw-pol .ph{display:block; width:100%; aspect-ratio:var(--ratio,3/4); object-fit:cover;
+  border:1.5px solid var(--ink); border-radius:3px; background:var(--tint,var(--sky-t))}
+.tw-pol figcaption{font-size:11px; font-weight:600; padding:6px 0 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tw-pol--nocap{padding-bottom:14px}
+.tw-fan{flex:1; min-height:0; display:flex; justify-content:center; align-items:center}
+.tw-fan > * + *{margin-left:calc(var(--w,140px) * -.24)}
+.tw-photos{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px}
+.tw-photos > *{aspect-ratio:1; border:1.5px solid var(--edge); border-radius:4px; background:var(--tint); object-fit:cover; width:100%}
+.tw-scatter{position:relative; flex:1; min-height:0}
+.tw-scatter .tw-pol{position:absolute; left:var(--x); top:var(--y)}
+
+/* ---- lists and scores --------------------------------------------- */
+.tw-rows{display:flex; flex-direction:column; border-bottom:2px solid var(--edge)}
+.tw-row{display:flex; align-items:center; gap:12px; padding:9px 0; border-top:2px solid var(--edge)}
+.tw-row__rank{font-family:var(--display); font-weight:800; font-size:20px; width:18px}
+.tw-row__main{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
+.tw-row__name{font-size:15px; font-weight:800}
+.tw-row__sub{font-size:12px; font-weight:600; line-height:1.3}
+.tw-row__score{font-family:var(--display); font-weight:800; font-size:30px}
+.tw-thumb{display:block; width:52px; height:52px; flex-shrink:0; object-fit:cover; border:var(--line); border-radius:6px; background:var(--tint)}
+.tw-score{display:inline-flex; align-items:center; gap:10px; font-weight:800; font-size:13px; flex-shrink:0}
+.tw-score span{display:inline-flex; align-items:center; gap:5px}
+.tw-boxes{display:flex; gap:12px; align-items:stretch}
+.tw-box{flex:1; background:var(--white); color:var(--ink); border:var(--line); border-radius:16px; box-shadow:4px 4px 0 var(--ink); padding:12px 14px}
+.tw-box__who{display:flex; align-items:center; gap:8px; font-size:15px; font-weight:800}
+.tw-box__num{font-family:var(--display); font-weight:800; font-size:64px; line-height:.95; margin-top:6px; letter-spacing:-.035em}
+.tw-box__quote{font-size:13px; font-weight:600; line-height:1.35; margin-top:6px}
+.tw-tiles{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+.tw-tile{background:var(--c,var(--white)); color:var(--ink); border:var(--line); border-radius:14px; box-shadow:3px 3px 0 var(--ink); padding:16px}
+.tw-tile b{display:block; white-space:nowrap; font-family:var(--display); font-weight:800; font-size:40px; line-height:.95; letter-spacing:-.035em}
+.tw-tile strong{display:block; font-size:14px; font-weight:800; margin-top:6px}
+.tw-tile small{display:block; font-size:12px; font-weight:600; margin-top:2px}
+
+/* ---- the route (the only card that scrolls) ------------------------ */
+/* Only the list scrolls. Drag scrolls; a tap still means "next card".
+   Swipe down to close only counts when the list is at scrollTop 0. */
+.tw-route{position:relative; flex:1; min-height:0; margin-top:14px; border-top:var(--line); border-bottom:var(--line)}
+.tw-route__list{height:100%; overflow-y:auto; overscroll-behavior:contain; padding:8px 14px 8px 0; list-style:none; margin:0}
+.tw-stop{display:flex; align-items:center; gap:14px; height:50px}
+.tw-stop__pol{width:44px; height:48px; padding:4px 4px 8px; background:var(--white); border:var(--line); border-radius:5px;
+  box-shadow:2px 2px 0 var(--ink); transform:rotate(var(--r,0deg)); flex-shrink:0}
+.tw-stop__pol img,.tw-stop__pol .ph{display:block; width:100%; height:100%; object-fit:cover; border:1.5px solid var(--ink); border-radius:2px; background:var(--tint)}
+.tw-stop__name{flex:1; min-width:0; font-size:18px; font-weight:800}
+.tw-stop__nights{display:flex; align-items:center; gap:8px; font-size:16px; font-weight:800; flex-shrink:0}
+.tw-leg{display:flex; align-items:center; gap:14px; height:14px; font-size:11px; font-weight:600; opacity:.8}
+.tw-leg::before{content:""; width:3px; align-self:stretch; background:var(--ink); margin:0 21px 0 20px}
+.tw-route__more{position:absolute; left:50%; bottom:8px; transform:translateX(-50%); box-shadow:2px 2px 0 var(--ink)}
+
+/* ---- bars (numbers, money) ---------------------------------------- */
+.tw-track{position:relative; height:22px; border:var(--line); border-radius:11px; background:var(--white)}
+.tw-track__fill{position:absolute; inset:0 auto 0 0; width:var(--p); background:var(--coral); border-right:var(--line); border-radius:9px 0 0 9px}
+.tw-track__pin{position:absolute; left:var(--p); top:50%; transform:translate(-50%,-50%); width:36px; height:36px}
+.tw-stack{display:flex; height:40px; border:var(--line); border-radius:8px; overflow:hidden}
+.tw-stack span{width:var(--p); background:var(--c); border-right:var(--line)}
+.tw-bar{display:flex; align-items:center; gap:10px; height:38px; font-size:15px; font-weight:700}
+.tw-bar__name{width:92px}
+.tw-bar__track{flex:1; display:flex}
+.tw-bar__track span{height:24px; width:var(--p); background:var(--c); border:var(--line); border-radius:5px}
+.tw-bar__val{width:46px; text-align:right; font-weight:800}
+
+/* ---- buttons ------------------------------------------------------ */
+.tw-btn{display:flex; align-items:center; justify-content:center; gap:8px; min-height:52px; border:2px solid var(--edge);
+  border-radius:14px; box-shadow:4px 4px 0 var(--shadow); font:800 16px var(--body); color:var(--ink); background:var(--white);
+  text-decoration:none; padding:0 18px; flex:1}
+.tw-btn--primary{background:var(--coral)}
+.tw-btn svg{width:18px; height:18px}
+
+/* ---- motion ------------------------------------------------------- */
+/* Between cards: slide 260ms ease-out (transform only). Inside a card: children fade up 8px, 60ms apart.
+   Reduced motion: 120ms crossfade, nothing moves. */
+@keyframes tw-in{from{opacity:0; transform:translateY(8px)}}
+.tw.is-entering .tw-body > *{animation:tw-in .24s ease-out both}
+.tw.is-entering .tw-body > *:nth-child(2){animation-delay:.06s}
+.tw.is-entering .tw-body > *:nth-child(3){animation-delay:.12s}
+.tw.is-entering .tw-body > *:nth-child(n+4){animation-delay:.18s}
+@media (prefers-reduced-motion:reduce){.tw.is-entering .tw-body > *{animation:none}}
+/* ===== end of copyable CSS ===== */
+
+/* ---- app additions ------------------------------------------------- */
+.tw--cream{--bg:var(--cream); --fg:var(--ink); --edge:var(--ink); --shadow:var(--ink)}
+.tw-av--c{background:var(--white); color:var(--ink); border-color:var(--ink); margin-left:-8px}
+/* The overlap belongs to the stacked group only; beside a name the avatar must sit flush. */
+.tw :not(.tw-avs) > .tw-av{margin-left:0}
+.tw-meta > .tw-tag{flex-shrink:0; white-space:nowrap}
+.tw-name{display:block; min-width:0; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tw-clamp3{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden}
+.tw-clamp2{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+/* The app's base layer colours every heading with the theme foreground; a card's headings take the card's own colour. */
+.tw h1,.tw h2,.tw h3,.tw h4{color:inherit}
+/* Cards are sized by the player, so pieces that must give way on a short screen scale with the card's own height (cqh). */
+.tw{container-type:size}
+.tw-tiles{gap:min(12px,1.4cqh)}
+.tw-tile{padding:min(16px,1.9cqh)}
+.tw-tile b{font-size:min(40px,4.7cqh)}
+.tw-h--hero{font-size:min(60px,7.1cqh)}
+.tw-h--xl{font-size:min(44px,5.2cqh)}
+.tw-row{padding:min(9px,1.07cqh) 0}
+
+/* Dark app theme: cream cards take the .tw--dark variables, never inside a forced-light subtree. */
+.dark .tw--cream:not(:where([data-theme="light"], [data-theme="light"] *)){--bg:var(--ink); --fg:var(--cream); --edge:var(--cream); --shadow:#000}
+.dark .tw--cream:not(:where([data-theme="light"], [data-theme="light"] *)) .tw-av--b{background:var(--cream); color:var(--ink); border-color:var(--ink)}
+.dark .tw--cream:not(:where([data-theme="light"], [data-theme="light"] *)) .tw-route{border-color:var(--edge)}
+.dark .tw--cream:not(:where([data-theme="light"], [data-theme="light"] *)) .tw-leg::before{background:var(--edge)}

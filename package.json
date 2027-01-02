@@ -41,6 +41,7 @@
     "db:seed:demo": "tsx --conditions=react-server prisma/seed-demo.ts",
     "db:seed:real": "tsx --conditions=react-server prisma/seed-real.ts",
     "db:seed:real:dry": "tsx --conditions=react-server prisma/seed-real.ts --dry-run",
+    "db:seed:wrapped": "DATABASE_URL=postgresql://trip:trip@localhost:5432/trip STORAGE_DRIVER=local tsx --conditions=react-server scripts/seed-wrapped-demo.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

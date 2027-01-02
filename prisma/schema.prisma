@@ -471,6 +471,9 @@ model Trip {
   // Recently deleted list itself must exclude a stamped row.
   deletedAt DateTime?
 
+  // CONTEXT.md "Trip wrapped": when a Traveller wrapped the Trip; null = not wrapped yet. Set once, never cleared.
+  wrappedAt DateTime?
+
   // Home base — the trip's origin (see ADR 0030). Not a Stop; never feeds the
   // date engine. Auto-geocoded on save like a Stop. roundTrip drives the
   // return-leg nudge/flag.

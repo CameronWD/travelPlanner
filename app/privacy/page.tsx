@@ -159,7 +159,7 @@ export default function PrivacyPage() {
             </span>{" "}
             Opening a share link is counted, even when you are not signed
             in. The count holds which link, which of its pages you opened (the
-            trip, its photo album or its snack board), when, the country, whether it was a phone, a tablet or a computer, whether
+            trip, its photo album, its snack board or its Trip wrapped), when, the country, whether it was a phone, a tablet or a computer, whether
             it was one of the trip’s own travellers signed in (those opens
             are left out of the count of visitors), and a
             random code your browser makes up and keeps for that one link, so

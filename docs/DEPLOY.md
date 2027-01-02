@@ -1121,6 +1121,10 @@ Feedback notes `cmxpzlyqr000108l0mmpll74o`, `cmxpzmm3t000008l5wiby88te` and
 `cmxpznu5l000108jtmw9x0el6` are resolved only after Cam confirms the deploy is live, not on
 the branch.
 
+## 4t. 2027-01-02 Trip wrapped (`feat/trip-wrapped`) — deploy order
+
+One migration, `prisma/migrations/20270102150000_trip_wrapped_at`: adds the nullable `Trip.wrappedAt`, safe for old code. Deploy `main` first, as in §4s: beta and previews do not migrate, and every Trip page now selects the column, so they fail with P2022 until production has it.
+
 ## 5. GitHub Actions cron (Trip purge and Surprise reveal)
 
 In the GitHub repo settings:
