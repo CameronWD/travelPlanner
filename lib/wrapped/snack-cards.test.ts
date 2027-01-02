@@ -57,12 +57,12 @@ const FIXTURE: Spec[] = [
   { name: "Pain au chocolat", stop: "Paris", scores: [9, 9], at: 2 },
   { name: "Sachertorte", stop: "Vienna", scores: [9, 8], at: 3 },
   { name: "Glühwein", stop: "Strasbourg", scores: [9, 4], at: 4 },
-  { name: "Flammekueche", stop: "Strasbourg", scores: [8, 8], at: 11 },
-  { name: "Käsespätzle", stop: "Munich", scores: [8, 9], at: 6 },
-  { name: "Svíčková", stop: "Prague", scores: [7, 9], at: 9 },
-  { name: "Pretzel", stop: "Munich", scores: [8, 6], at: 8 },
-  { name: "Trdelník", stop: "Prague", scores: [4, 3], at: 9, comments: ["", "a cinnamon tube of regret"] },
-  { name: "Klobása", stop: "Prague", scores: [5, 4], at: 10 },
+  { name: "Käsespätzle", stop: "Munich", scores: [8, 9], at: 5 },
+  { name: "Pretzel", stop: "Munich", scores: [8, 6], at: 6 },
+  { name: "Svíčková", stop: "Prague", scores: [7, 9], at: 7 },
+  { name: "Trdelník", stop: "Prague", scores: [4, 3], at: 8, comments: ["", "a cinnamon tube of regret"] },
+  { name: "Klobása", stop: "Prague", scores: [5, 4], at: 9 },
+  { name: "Flammekueche", stop: "Strasbourg", scores: [8, 8], at: 10 },
 ];
 
 const all = counted(FIXTURE);
@@ -86,6 +86,14 @@ describe("jointCard", () => {
       foot: "You gave the same score 3 times in 10 Snacks. This was the best of them.",
     });
     expect(card?.scores.map((s) => s.score)).toEqual([10, 10]);
+  });
+
+  it("gives a tie to the more recent Snack", () => {
+    const tied = counted([
+      { name: "older", stop: null, scores: [9, 9], at: 1 },
+      { name: "newer", stop: null, scores: [9, 9], at: 2 },
+    ]);
+    expect(jointCard(tied, stops)?.name).toBe("newer");
   });
 
   it("is coral and dated alone with no Stop", () => {
@@ -116,6 +124,14 @@ describe("topCards", () => {
       "Käsespätzle",
     ]);
     expect(cards[0].rows[3]).toMatchObject({ stopName: "Strasbourg", score: 9, otherLine: "Alex gave it 4" });
+  });
+
+  it("gives a full tie to the more recent Snack", () => {
+    const tied = counted([
+      { name: "older", stop: null, scores: [9, 7], at: 1 },
+      { name: "newer", stop: null, scores: [9, 7], at: 2 },
+    ]);
+    expect(topCards(tied, pair, stops)[0].rows.map((r) => r.name)).toEqual(["newer", "older"]);
   });
 
   it("writes the headlines and feet", () => {
