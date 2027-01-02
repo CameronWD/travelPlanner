@@ -72,7 +72,7 @@ export const COPY = {
   sameDay: {
     kicker: "Same day, two views",
     heading: dated,
-    foot: "The day you both wrote the most.",
+    foot: (people: number) => (people >= 3 ? "The day most of you posted." : "The day you both wrote the most."),
   },
   joint: {
     kicker: "Your joint favourite",

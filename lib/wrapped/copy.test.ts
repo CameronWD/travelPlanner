@@ -55,6 +55,11 @@ describe("COPY", () => {
     expect(COPY.route.leg("FLIGHT", 16300)).toBe("Flight · 16,300 km");
   });
 
+  it("writes the same-day foot", () => {
+    expect(COPY.sameDay.foot(2)).toBe("The day you both wrote the most.");
+    expect(COPY.sameDay.foot(3)).toBe("The day most of you posted.");
+  });
+
   it("writes the joint favourite foot", () => {
     expect(COPY.joint.foot(3, 37, true)).toBe(
       "You gave the same score 3 times in 37 Snacks. This was the best of them.",

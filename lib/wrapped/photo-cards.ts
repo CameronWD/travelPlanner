@@ -96,7 +96,7 @@ export function sameDayCard(input: WrappedInput, people: readonly WrappedPerson[
     views: entries
       .filter((e) => shown.includes(e))
       .map((e) => ({ person: people.find((p) => p.id === e.authorId)!, photo: e.photo, caption: e.caption })),
-    foot: COPY.sameDay.foot,
+    foot: COPY.sameDay.foot(people.length),
   };
 }
 

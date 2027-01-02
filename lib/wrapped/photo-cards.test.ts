@@ -146,6 +146,7 @@ describe("sameDayCard", () => {
     ];
     const card = sameDayCard(input(journal), [a, b, c]);
     expect(card?.views.map((v) => v.person.id)).toEqual(["b", "c"]);
+    expect(card?.foot).toBe("The day most of you posted.");
   });
 });
 
