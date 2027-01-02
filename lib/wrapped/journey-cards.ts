@@ -86,7 +86,7 @@ function modeTiles(legs: readonly Measured[]) {
       const tile: NumberTile = {
         big: COPY.numbers.hours(minutes, approx),
         label,
-        small: `${COPY.count(count, unit)}, ${COPY.numbers.km(km)}`,
+        small: km > 0 ? `${COPY.count(count, unit)}, ${COPY.numbers.km(km)}` : COPY.count(count, unit),
         tone: STOP_TONES[i],
       };
       return { tile, approx };

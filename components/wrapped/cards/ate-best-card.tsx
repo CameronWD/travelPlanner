@@ -7,6 +7,7 @@ import { CardShell } from "../card-shell";
 import { PolaroidFigure } from "../parts";
 
 const REFERENCE_WIDTH = 354;
+const HEIGHT_FOR = [0, 170, 190, 390, 400, 560, 560];
 
 const SPOTS = [
   { x: -6, y: 0, width: 178, tilt: -6, ratio: "4/3" },
@@ -28,14 +29,20 @@ export function AteBestCard({
 }) {
   const scatter = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(REFERENCE_WIDTH);
+  const [height, setHeight] = useState(0);
   useEffect(() => {
     const el = scatter.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => setWidth(el.clientWidth || REFERENCE_WIDTH));
+    const observer = new ResizeObserver(() => {
+      setWidth(el.clientWidth || REFERENCE_WIDTH);
+      setHeight(el.clientHeight);
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const scale = width / REFERENCE_WIDTH;
+  const shown = Math.min(card.polaroids.length, SPOTS.length);
+  const scale = Math.min(width / REFERENCE_WIDTH, height > 0 ? height / HEIGHT_FOR[shown] : Infinity);
+  const inset = (width - REFERENCE_WIDTH * scale) / 2;
   const longestWord = Math.max(...card.stopName.split(/\s+/).map((word) => word.length));
 
   return (
@@ -55,7 +62,7 @@ export function AteBestCard({
               width={spot.width * scale}
               tilt={spot.tilt}
               ratio={spot.ratio}
-              style={{ margin: 0, "--x": `${spot.x * scale}px`, "--y": `${spot.y * scale}px` } as React.CSSProperties}
+              style={{ margin: 0, "--x": `${inset + spot.x * scale}px`, "--y": `${spot.y * scale}px` } as React.CSSProperties}
             />
           );
         })}

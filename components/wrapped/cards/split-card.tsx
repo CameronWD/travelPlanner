@@ -18,7 +18,7 @@ export function SplitCard({
       <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
         <PolaroidFigure polaroid={card.polaroid} width={190} tilt={-3} ratio="4/3" style={{ margin: 0 }} />
       </div>
-      <h2 className="tw-h tw-h--l tw-name" style={{ marginTop: 22, paddingBottom: "0.12em" }}>
+      <h2 className="tw-h tw-h--l tw-clamp2" style={{ marginTop: 22, paddingBottom: "0.12em" }}>
         {card.name}
       </h2>
       <div className="tw-boxes" style={{ marginTop: 18 }}>

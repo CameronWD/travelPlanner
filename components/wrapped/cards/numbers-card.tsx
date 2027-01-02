@@ -15,7 +15,7 @@ export function NumbersCard({
     <CardShell tone={card.tone} label={COPY.numbers.kicker} tripName={tripName} people={people}>
       <p className="tw-kicker">{COPY.numbers.kicker}</p>
       <p className="tw-num" style={{ fontSize: 64, marginTop: 12 }}>{card.total}</p>
-      <p className="tw-line" style={{ fontSize: 26, marginTop: 10 }}>{card.earthLine}</p>
+      <p className="tw-line" style={{ fontSize: "min(26px, 3.1cqh)", marginTop: 10 }}>{card.earthLine}</p>
       <div
         className="tw-track"
         style={{ "--p": `${card.earthPct}%`, marginTop: 20 } as React.CSSProperties}

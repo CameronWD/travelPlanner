@@ -42,7 +42,7 @@ describe("SnackJointCard", () => {
 
   it("shows the name, one box per score and the foot", () => {
     const { container } = renderCard(<SnackJointCard card={card} tripName="EU" people={people} />);
-    expect(screen.getByText(LONG)).toHaveClass("tw-name");
+    expect(screen.getByText(LONG)).toHaveClass("tw-clamp2");
     expect(LONG).toHaveLength(60);
     expect(texts(container, ".tw-box__num")).toEqual(["9.5", "–"]);
     expect(screen.getByText("The foot.")).toBeInTheDocument();

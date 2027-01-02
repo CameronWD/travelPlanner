@@ -15,7 +15,7 @@ export function BusiestCard({
   return (
     <CardShell tone={card.tone} label={COPY.busiest.kicker} tripName={tripName} people={people}>
       <p className="tw-kicker">{COPY.busiest.kicker}</p>
-      <h2 className="tw-h" style={{ fontSize: 36, marginTop: 8 }}>
+      <h2 className="tw-h" style={{ fontSize: "min(36px, 4.3cqh)", marginTop: 8 }}>
         {card.heading}
       </h2>
       <div style={{ display: "flex", gap: 12, marginTop: 16, justifyContent: "center" }}>
@@ -26,13 +26,13 @@ export function BusiestCard({
             width={176}
             tilt={i === 0 ? -3 : 3}
             ratio={i === 0 ? "3/4" : "4/5"}
-            style={{ margin: 0, marginTop: i === 0 ? 0 : 16 }}
+            style={{ margin: 0, marginTop: i === 0 ? 0 : 16, "--w": "min(176px, 20cqh)" } as React.CSSProperties}
           />
         ))}
       </div>
       <ol className="tw-rows" style={{ margin: "auto 0 0", padding: 0, listStyle: "none" }}>
         {card.rows.map((row, i) => (
-          <li key={i} className="tw-row" style={{ padding: 0, height: 34 }}>
+          <li key={i} className="tw-row" style={{ padding: 0, height: "min(34px, 4cqh)" }}>
             <span style={{ fontSize: 13, fontWeight: 700, width: 44 }}>{row.time}</span>
             <span
               style={{ flex: 1, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}

@@ -197,7 +197,7 @@ describe("numbersCard", () => {
       leg("TRAIN", 150, between("munich", "vienna")),
       leg("FERRY", 0, { ...between("munich", "munich"), ...timed(40) }),
     ]);
-    expect(result.tiles.find((t) => t.label === "on a ferry")?.big).toBe("40 min");
+    expect(result.tiles.find((t) => t.label === "on a ferry")).toMatchObject({ big: "40 min", small: "1 ferry" });
     expect(result.tiles.slice(-2).map((t) => t.small)).toEqual(["PARIS → MUNICH", "MUNICH → VIENNA"]);
   });
 

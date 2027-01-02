@@ -16,9 +16,9 @@ export function SnackJointCard({
     <CardShell tone={card.tone} label={COPY.joint.kicker} tripName={tripName} people={people}>
       <p className="tw-kicker">{COPY.joint.kicker}</p>
       <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
-        <PolaroidFigure polaroid={card.polaroid} width={290} tilt={-2} ratio="4/5" style={{ margin: 0 }} />
+        <PolaroidFigure polaroid={card.polaroid} width={290} tilt={-2} ratio="4/5" style={{ margin: 0, "--w": "min(290px, 34cqh)" } as React.CSSProperties} />
       </div>
-      <h2 className="tw-h tw-h--xl tw-name" style={{ marginTop: 22, paddingBottom: "0.12em" }}>
+      <h2 className="tw-h tw-h--xl tw-clamp2" style={{ marginTop: 22, paddingBottom: "0.12em" }}>
         {card.name}
       </h2>
       <div className="tw-boxes" style={{ marginTop: 16 }}>

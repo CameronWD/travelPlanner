@@ -156,6 +156,14 @@
 .tw-meta > .tw-tag{flex-shrink:0; white-space:nowrap}
 .tw-name{display:block; min-width:0; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .tw-clamp3{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden}
+.tw-clamp2{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+/* The app's base layer colours every heading with the theme foreground; a card's headings take the card's own colour. */
+.tw h1,.tw h2,.tw h3,.tw h4{color:inherit}
+/* Cards are sized by the player, so pieces that must give way on a short screen scale with the card's own height (cqh). */
+.tw{container-type:size}
+.tw-tiles{gap:min(12px,1.4cqh)}
+.tw-tile{padding:min(16px,1.9cqh)}
+.tw-tile b{font-size:min(40px,4.7cqh)}
 
 /* Dark app theme: cream cards take the .tw--dark variables, never inside a forced-light subtree. */
 .dark .tw--cream:not(:where([data-theme="light"], [data-theme="light"] *)){--bg:var(--ink); --fg:var(--cream); --edge:var(--cream); --shadow:#000}
