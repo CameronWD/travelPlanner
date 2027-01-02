@@ -164,6 +164,9 @@
 .tw-tiles{gap:min(12px,1.4cqh)}
 .tw-tile{padding:min(16px,1.9cqh)}
 .tw-tile b{font-size:min(40px,4.7cqh)}
+.tw-h--hero{font-size:min(60px,7.1cqh)}
+.tw-h--xl{font-size:min(44px,5.2cqh)}
+.tw-row{padding:min(9px,1.07cqh) 0}
 
 /* Dark app theme: cream cards take the .tw--dark variables, never inside a forced-light subtree. */
 .dark .tw--cream:not(:where([data-theme="light"], [data-theme="light"] *)){--bg:var(--ink); --fg:var(--cream); --edge:var(--cream); --shadow:#000}

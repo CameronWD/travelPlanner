@@ -3,9 +3,10 @@ import type { WrappedCard, WrappedPerson } from "@/lib/wrapped/types";
 import { CardShell } from "../card-shell";
 import { Avatar, PolaroidFigure } from "../parts";
 
+const FAN_WIDTH = "min(214px, 25cqh)";
 const FAN = [
-  { tilt: -4, ratio: "3/4", style: undefined },
-  { tilt: 4, ratio: "4/5", style: { marginTop: 80, marginLeft: -50 } },
+  { tilt: -4, ratio: "3/4", style: { "--w": FAN_WIDTH } as React.CSSProperties },
+  { tilt: 4, ratio: "4/5", style: { "--w": FAN_WIDTH, marginTop: "min(80px, 9.5cqh)", marginLeft: -50 } as React.CSSProperties },
 ];
 
 export function SameDayCard({
@@ -22,7 +23,7 @@ export function SameDayCard({
     <CardShell tone={card.tone} label={COPY.sameDay.kicker} tripName={tripName} people={people}>
       <p className="tw-kicker">{COPY.sameDay.kicker}</p>
       <h2 className="tw-h tw-h--l" style={{ marginTop: 10 }}>{card.heading}</h2>
-      <div className="tw-fan" style={{ "--w": "214px" } as React.CSSProperties}>
+      <div className="tw-fan" style={{ "--w": FAN_WIDTH } as React.CSSProperties}>
         {card.views.map((view, i) => (
           <PolaroidFigure
             key={view.person.id}

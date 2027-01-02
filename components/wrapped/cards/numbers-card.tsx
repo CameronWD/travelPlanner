@@ -14,11 +14,11 @@ export function NumbersCard({
   return (
     <CardShell tone={card.tone} label={COPY.numbers.kicker} tripName={tripName} people={people}>
       <p className="tw-kicker">{COPY.numbers.kicker}</p>
-      <p className="tw-num" style={{ fontSize: 64, marginTop: 12 }}>{card.total}</p>
+      <p className="tw-num" style={{ fontSize: "min(64px, 7.6cqh)", marginTop: 12 }}>{card.total}</p>
       <p className="tw-line" style={{ fontSize: "min(26px, 3.1cqh)", marginTop: 10 }}>{card.earthLine}</p>
       <div
         className="tw-track"
-        style={{ "--p": `${card.earthPct}%`, marginTop: 20 } as React.CSSProperties}
+        style={{ "--p": `${card.earthPct}%`, marginTop: "min(20px, 2.4cqh)" } as React.CSSProperties}
         role="img"
         aria-label={card.earthLine}
       >
