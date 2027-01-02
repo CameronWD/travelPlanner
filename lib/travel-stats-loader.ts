@@ -13,6 +13,7 @@
  * it (same signature as before) for any caller that only wants the stats.
  */
 import { db } from "@/lib/db";
+import type { LatLng } from "@/lib/geo";
 import { instantToZonedDateISO } from "@/lib/tz";
 import { orderPlanStops } from "@/lib/plan-order";
 import { formatDateRange, formatDayLabel, todayISO } from "@/lib/dates";
@@ -41,6 +42,19 @@ interface TravelMapTrip {
 export interface YourTravels {
   stats: TravelStats;
   mapTrips: TravelMapTrip[];
+}
+
+export function legEndPoints(
+  t: { fromStopId: string | null; toStopId: string | null; depIsHome: boolean; arrIsHome: boolean },
+  stopsById: ReadonlyMap<string, { lat: number | null; lng: number | null }>,
+  home: LatLng | null,
+): { from: LatLng | null; to: LatLng | null } {
+  const end = (isHome: boolean, stopId: string | null): LatLng | null => {
+    if (isHome) return home;
+    const stop = stopId ? stopsById.get(stopId) : undefined;
+    return stop?.lat != null && stop?.lng != null ? { lat: stop.lat, lng: stop.lng } : null;
+  };
+  return { from: end(t.depIsHome, t.fromStopId), to: end(t.arrIsHome, t.toStopId) };
 }
 
 function dateLabelFor(startDate: string | null, endDate: string | null): string {
@@ -151,18 +165,8 @@ export async function loadYourTravels(userId: string, today?: string): Promise<Y
 
     const transports = (transportsByTrip.get(trip.id) ?? []).map((t) => {
       const fromStop = t.fromStopId ? stopsById.get(t.fromStopId) : undefined;
-      const toStop = t.toStopId ? stopsById.get(t.toStopId) : undefined;
 
-      const from = t.depIsHome
-        ? home
-        : fromStop?.lat != null && fromStop?.lng != null
-          ? { lat: fromStop.lat, lng: fromStop.lng }
-          : null;
-      const to = t.arrIsHome
-        ? home
-        : toStop?.lat != null && toStop?.lng != null
-          ? { lat: toStop.lat, lng: toStop.lng }
-          : null;
+      const { from, to } = legEndPoints(t, stopsById, home);
 
       // Calendar date of departure, in the departing Stop's timezone —
       // mirrors lib/flags.ts's tzOf/instantToZonedDateISO pairing. A home
