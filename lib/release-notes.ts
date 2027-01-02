@@ -27,7 +27,7 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    publishedAt: "2027-01-02T10:51:00Z",
+    publishedAt: "2027-01-02T10:54:00Z",
     text: "On a phone, a file from the rest of a booking no longer has its name squeezed to one letter per line. Thanks Cam.",
   },
   {
