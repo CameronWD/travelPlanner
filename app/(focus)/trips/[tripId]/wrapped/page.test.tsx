@@ -58,6 +58,7 @@ beforeEach(() => {
   access.mockResolvedValue({ user: { id: "sam" } });
   shell.mockResolvedValue({
     name: "Christmas markets", startDate: "2026-12-01", endDate: "2026-12-25", homeTimezone: null, stops: [],
+    wrappedAt: new Date("2026-12-26T09:00:00Z"),
   });
   today.mockReturnValue("2026-12-26");
   loadInput.mockResolvedValue(input);
@@ -69,6 +70,13 @@ describe("Trip wrapped page", () => {
     today.mockReturnValue("2026-12-25");
     await expect(page()).rejects.toThrow("redirect /trips/xmas");
     expect(loadInput).not.toHaveBeenCalled();
+  });
+
+  it("sends a Past Trip nobody has wrapped to its Home without loading anything", async () => {
+    shell.mockResolvedValue({ ...(await shell()), wrappedAt: null });
+    await expect(page()).rejects.toThrow("redirect /trips/xmas");
+    expect(loadInput).not.toHaveBeenCalled();
+    expect(shareLinks).not.toHaveBeenCalled();
   });
 
   it("goes Home when there is nothing to look back on", async () => {

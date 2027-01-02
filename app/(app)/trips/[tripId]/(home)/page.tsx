@@ -275,6 +275,7 @@ type DesktopHomeProps = {
     homeCurrency: string;
     homeName: string | null;
     homeTimezone: string | null;
+    wrappedAt: Date | null;
     coverImageKey: string | null;
     coverFocalX: number | null;
     coverFocalY: number | null;

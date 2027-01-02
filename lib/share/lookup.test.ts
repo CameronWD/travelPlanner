@@ -37,6 +37,12 @@ describe("findShareLink", () => {
     expect(keys.filter((k) => k.startsWith("homeAddress"))).toEqual([]);
   });
 
+  it("says whether the Trip is wrapped", async () => {
+    findFirst.mockResolvedValue(null);
+    await findShareLink("tok");
+    expect(findFirst.mock.calls[0][0].select.trip.select).toHaveProperty("wrappedAt", true);
+  });
+
   it("keeps routing's Home point out of the share code", () => {
     const sourceFiles = (dir: string): string[] =>
       readdirSync(dir).flatMap((name) => {

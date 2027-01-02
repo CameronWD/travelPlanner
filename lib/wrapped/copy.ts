@@ -1,6 +1,6 @@
 import { oneDecimal } from "./people";
 
-type Unit = "night" | "Stop" | "Snack" | "photo" | "day" | "train" | "flight" | "bus" | "car" | "ferry" | "walk";
+type Unit = "night" | "Stop" | "Snack" | "photo" | "day" | "Journal day" | "train" | "flight" | "bus" | "car" | "ferry" | "walk";
 type ModeUnit = Extract<Unit, "train" | "flight" | "bus" | "car" | "ferry" | "walk">;
 
 const PLURALS: Partial<Record<Unit, string>> = { bus: "buses", ferry: "ferries" };
@@ -153,6 +153,20 @@ export const COPY = {
     line: (nights: number, stops: number) =>
       `${count(nights, "night")} and ${count(stops, "Stop")}, looked back on.`,
     button: "Watch it",
+  },
+  wrap: {
+    stillToFinish: "Still to finish before you wrap it:",
+    personLine: (name: string | null, days: number, snacks: number) => {
+      const parts = [days > 0 && count(days, "Journal day"), snacks > 0 && count(snacks, "Snack")];
+      return `${name ?? "You"}: ${list(parts.filter((p) => p !== false), "and")}`;
+    },
+    allIn: (nights: number, stops: number) =>
+      `Everything’s in. ${count(nights, "night")} and ${count(stops, "Stop")}, ready to look back on.`,
+    finishYours: "Finish yours",
+    asItIs: "Wrap it as it is",
+    wrapIt: "Wrap it",
+    family: "Once it’s wrapped, family with a Share link can watch it too.",
+    notYet: "You can wrap the Trip once it’s over.",
   },
   sheet: {
     title: "Send to family",

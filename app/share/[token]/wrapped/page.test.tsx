@@ -51,7 +51,7 @@ const link = (over: Record<string, unknown> = {}, trip: Record<string, unknown> 
   includeTransport: true,
   includeDailyPlans: true,
   showTravellers: false,
-  trip: { id: "t1", name: "EU Christmas", startDate: "2026-12-01", endDate: "2026-12-25", homeTimezone: null, ...trip },
+  trip: { id: "t1", name: "EU Christmas", startDate: "2026-12-01", endDate: "2026-12-25", homeTimezone: null, wrappedAt: new Date("2026-12-26T09:00:00Z"), ...trip },
   ...over,
 });
 
@@ -80,6 +80,7 @@ describe("Trip wrapped on a Share link", () => {
   it.each([
     ["an unknown link", null],
     ["a link that does not share the Journal", link({ includeJournal: false })],
+    ["a Trip nobody has wrapped", link({}, { wrappedAt: null })],
     ["a Trip with no start date", link({}, { startDate: null })],
     ["a Trip with no end date", link({}, { endDate: null })],
   ])("is not found for %s, and reads nothing", async (_, found) => {

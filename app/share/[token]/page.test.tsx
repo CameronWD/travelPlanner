@@ -164,6 +164,7 @@ const TRIP = {
   homeLat: null,
   homeLng: null,
   roundTrip: false,
+  wrappedAt: new Date("2020-12-10T09:00:00Z"),
 };
 
 const STOPS = [
@@ -1259,6 +1260,11 @@ describe("SharePage — the way in to Trip wrapped (spec 2027-01-02 §1)", () =>
 
   it("is absent when the link does not share the Journal", async () => {
     await renderStage("after", { includeJournal: false });
+    expect(wayIn()).toBeNull();
+  });
+
+  it("is absent until the Trip is wrapped", async () => {
+    await renderStage("after", { trip: { ...TRIP, wrappedAt: null } });
     expect(wayIn()).toBeNull();
   });
 

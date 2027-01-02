@@ -36,7 +36,7 @@ export default async function ShareWrappedPage({ params }: Props) {
   const shareLink = await findShareLink(token);
   if (!shareLink || !shareLink.includeJournal) notFound();
   const trip = shareLink.trip;
-  if (!trip.startDate || !trip.endDate) notFound();
+  if (!trip.startDate || !trip.endDate || !trip.wrappedAt) notFound();
 
   const scheduled = scheduledShareStops(await loadShareStops(trip.id));
   const today = todayISOInZone(currentTripTimezone(scheduled, trip.homeTimezone));

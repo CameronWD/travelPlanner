@@ -13,6 +13,10 @@ const {
   costFindManyMock,
   exchangeRateFindManyMock,
   journalEntryCountMock,
+  journalEntryFindManyMock,
+  memberFindManyMock,
+  tripFindUniqueMock,
+  snackCountMock,
   buildBudgetMock,
   buildSpendSoFarMock,
 } = vi.hoisted(() => ({
@@ -23,6 +27,10 @@ const {
   costFindManyMock: vi.fn(),
   exchangeRateFindManyMock: vi.fn(),
   journalEntryCountMock: vi.fn(),
+  journalEntryFindManyMock: vi.fn(),
+  memberFindManyMock: vi.fn(),
+  tripFindUniqueMock: vi.fn(),
+  snackCountMock: vi.fn(),
   buildBudgetMock: vi.fn(),
   buildSpendSoFarMock: vi.fn(),
 }));
@@ -43,9 +51,13 @@ vi.mock("@/lib/db", () => ({
     item: { findMany: itemFindManyMock },
     cost: { findMany: costFindManyMock },
     exchangeRate: { findMany: exchangeRateFindManyMock },
-    journalEntry: { count: journalEntryCountMock },
+    journalEntry: { count: journalEntryCountMock, findMany: journalEntryFindManyMock },
+    tripMember: { findMany: memberFindManyMock },
+    trip: { findUnique: tripFindUniqueMock },
+    snack: { count: snackCountMock },
   },
 }));
+vi.mock("@/server/actions/wrapped", () => ({ wrapTrip: vi.fn() }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
 // Keep the real date helpers (the FX-consistency test below runs the real
 // budget/spend builders, which need daysBetween); only nightsBetween is stubbed.
@@ -78,6 +90,7 @@ const { PAST_DESKTOP_GRID_CLASS, PAST_CTAS_ROW_CLASS, PhasePast } = await import
 const { RouteMapLoader } = await import("@/components/trip/route-map-loader");
 const { PastDesktopGrid } = await import("@/components/trip/home/desktop/desktop-home-grid");
 const { WrappedWayIn } = await import("@/components/wrapped/wrapped-way-in");
+const { WrapPrompt } = await import("@/components/wrapped/wrap-prompt");
 
 // Server components aren't run through a renderer here (see file-header note),
 // so a mocked child is never actually invoked. To assert its props without
@@ -117,6 +130,7 @@ describe("PhasePast plan queries", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
+    wrappedAt: new Date("2026-01-11T09:00:00Z"),
   };
 
   beforeEach(() => {
@@ -161,6 +175,7 @@ describe("PhasePast route map order (ADR 0038)", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
+    wrappedAt: new Date("2026-01-11T09:00:00Z"),
   };
 
   beforeEach(() => {
@@ -258,7 +273,7 @@ describe("PhasePast route map order (ADR 0038)", () => {
     expect(map.props.mountWhen).toBe("desktop");
   });
 
-  it("puts the way into Trip wrapped above everything else in both layouts", async () => {
+  it("puts the way into a wrapped Trip above everything else in both layouts", async () => {
     stopFindManyMock.mockResolvedValue([]);
     for (const layout of ["phone", "desktop"] as const) {
       const tree = (await PhasePast({
@@ -291,6 +306,7 @@ describe("PhasePast Playground kit restyle (Task 10b)", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
+    wrappedAt: new Date("2026-01-11T09:00:00Z"),
   };
   const STOPS = [
     { id: "rome", name: "Rome", lat: 41.9, lng: 12.5, timezone: "Europe/Rome", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0 },
@@ -425,6 +441,7 @@ describe("PhasePast Next steps slot", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
+    wrappedAt: new Date("2026-01-11T09:00:00Z"),
   };
 
   beforeEach(() => {
@@ -490,6 +507,7 @@ describe("PhasePast desktop layout (spec D)", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
+    wrappedAt: new Date("2026-01-11T09:00:00Z"),
   };
 
   beforeEach(async () => {
@@ -581,8 +599,64 @@ describe("PhasePast desktop layout (spec D)", () => {
   });
 });
 
+describe("PhasePast before the Trip is wrapped (spec 2027-01-02 §12)", () => {
+  const baseTrip = { id: "trip-1", name: "Test Trip", startDate: "2026-01-01", endDate: "2026-01-03", homeCurrency: "GBP", wrappedAt: null };
+  const WAITING_SNACKS: Record<string, number> = { "u-viewer": 2, "u-alex": 0, "u-jo": 0 };
+  const member = (id: string, name: string) => ({ user: { id, name, image: null } });
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    stopFindManyMock.mockResolvedValue([]);
+    transportFindManyMock.mockResolvedValue([]);
+    accommodationFindManyMock.mockResolvedValue([]);
+    itemFindManyMock.mockResolvedValue([]);
+    costFindManyMock.mockResolvedValue([]);
+    exchangeRateFindManyMock.mockResolvedValue([]);
+    journalEntryCountMock.mockResolvedValue(4);
+    memberFindManyMock.mockResolvedValue([member("u-viewer", "Sam Field"), member("u-alex", "Alex Moss"), member("u-jo", "Jo Reed")]);
+    journalEntryFindManyMock.mockResolvedValue([
+      { authorId: "u-viewer", date: "2026-01-01" },
+      ...["2026-01-01", "2026-01-02"].map((date) => ({ authorId: "u-alex", date })),
+      ...["2026-01-01", "2026-01-02", "2026-01-03"].map((date) => ({ authorId: "u-jo", date })),
+    ]);
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-03", homeTimezone: null, stops: [] });
+    snackCountMock.mockImplementation(async ({ where }: { where: { verdicts: { none: { authorId: string } } } }) =>
+      WAITING_SNACKS[where.verdicts.none.authorId]);
+    buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
+    buildSpendSoFarMock.mockReturnValue({
+      costTotalMinor: 0, paidSoFarMinor: 0, paidCostMinor: 0, varianceMinor: 0, costRemainingMinor: 0, tripElapsedPct: 100,
+    });
+    const dates = await import("@/lib/dates");
+    vi.mocked(dates.nightsBetween).mockReturnValue(2);
+  });
+
+  it.each(["phone", "desktop"] as const)("leads the %s layout with the prompt, and no way in", async (layout) => {
+    const tree = (await PhasePast({ tripId: "trip-1", userId: "u-viewer", trip: baseTrip, layout })) as unknown as { props: { children: unknown[] } };
+    const first = tree.props.children[0] as { type: unknown; props: Record<string, unknown> };
+    expect(first.type).toBe(WrapPrompt);
+    expect(first.props).toMatchObject({ tripId: "trip-1", slug: "trip-1", nights: 2, stops: 0 });
+    expect(findElementByType(tree, WrappedWayIn)).toBeNull();
+  });
+
+  it("hands it what each Traveller has waiting, the Trip's last day included and the viewer unnamed", async () => {
+    const tree = await PhasePast({ tripId: "trip-1", userId: "u-viewer", trip: baseTrip });
+    expect(findElementByType(tree, WrapPrompt)!.props.waiting).toEqual([
+      { name: null, journalDays: 2, snacks: 2 },
+      { name: "Alex", journalDays: 1, snacks: 0 },
+    ]);
+  });
+
+  it("reads none of it once the Trip is wrapped", async () => {
+    await PhasePast({ tripId: "trip-1", userId: "u-viewer", trip: { ...baseTrip, wrappedAt: new Date() } });
+    expect(memberFindManyMock).not.toHaveBeenCalled();
+    expect(journalEntryFindManyMock).not.toHaveBeenCalled();
+    expect(tripFindUniqueMock).not.toHaveBeenCalled();
+    expect(snackCountMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("PhasePast — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
-  const baseTrip = { id: "trip-1", name: "Test Trip", startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP" };
+  const baseTrip = { id: "trip-1", name: "Test Trip", startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", wrappedAt: new Date("2026-01-11T09:00:00Z") };
 
   beforeEach(() => {
     vi.clearAllMocks();

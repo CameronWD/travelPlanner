@@ -16,6 +16,7 @@ import { routeMapCanDraw } from "@/lib/route-map";
 import { PastDesktopGrid } from "@/components/trip/home/desktop/desktop-home-grid";
 import { CountdownTile, type CountdownTileProps } from "@/components/trip/home/desktop/countdown-tile";
 import { HOME_GRID_GAP, HOME_STACK } from "@/components/trip/home/spacing";
+import { WrapPrompt } from "@/components/wrapped/wrap-prompt";
 import { WrappedWayIn } from "@/components/wrapped/wrapped-way-in";
 
 // ---------------------------------------------------------------------------
@@ -32,6 +33,7 @@ interface PhasePastProps {
     startDate: string | null;
     endDate: string | null;
     homeCurrency: string;
+    wrappedAt: Date | null;
   };
   /** Home's Next steps list, built once by the page for both trees; the page
    * passes it only when it is not empty. */
@@ -92,7 +94,8 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
     underBudget,
     pct,
     journalCount,
-  } = await loadPastHome(tripId, trip.startDate, trip.endDate, trip.homeCurrency, userId);
+    waiting,
+  } = await loadPastHome(tripId, trip.startDate, trip.endDate, trip.homeCurrency, userId, trip.wrappedAt !== null);
 
   // ---------------------------------------------------------------------------
   // Compose cards — kit shared/onthego.jsx "Summary": a title, then the
@@ -172,7 +175,11 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
     />
   );
 
-  const wrappedWayIn = <WrappedWayIn href={tripPath(ref, "/wrapped")} nights={totalNights} stops={visibleStopCount} />;
+  const wrappedCard = waiting ? (
+    <WrapPrompt tripId={tripId} slug={ref} nights={totalNights} stops={visibleStopCount} waiting={waiting} />
+  ) : (
+    <WrappedWayIn href={tripPath(ref, "/wrapped")} nights={totalNights} stops={visibleStopCount} />
+  );
 
   const ctas = (
     <div className={PAST_CTAS_ROW_CLASS}>
@@ -201,7 +208,7 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
   if (layout === "desktop") {
     return (
       <div className={HOME_STACK}>
-        {wrappedWayIn}
+        {wrappedCard}
         <PastDesktopGrid
           hasCover={cover != null}
           countdown={
@@ -239,7 +246,7 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
   // ---------------------------------------------------------------------------
   return (
     <div className={HOME_STACK}>
-      {wrappedWayIn}
+      {wrappedCard}
       {coverIsPhoto || !routeMapCanDraw(mapStops) ? phoneCover : null}
       {recap}
       <div className={PAST_DESKTOP_GRID_CLASS} data-testid="past-grid">

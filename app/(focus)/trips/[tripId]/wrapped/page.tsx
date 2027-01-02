@@ -37,6 +37,7 @@ export default async function WrappedPage({ params }: Props) {
 
   const today = tripTodayISO(trip.stops, trip.homeTimezone);
   if (computeTripPhase({ startDate: trip.startDate, endDate: trip.endDate, today }) !== "past") redirect(home);
+  if (!trip.wrappedAt) redirect(home);
 
   const [input, shareLinks] = await Promise.all([
     loadWrappedInput(tripId, user.id),

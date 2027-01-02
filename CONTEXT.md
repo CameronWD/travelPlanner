@@ -266,7 +266,7 @@ What a **Traveller** has left to do in a Trip's record of itself: each **Snack**
 _Avoid_: unrated, missed days, notification
 
 **Trip wrapped**:
-The look back at a Trip that its **Traveller**s tap through together once it is over: a short run of full-screen cards, one idea per card, made from what the Trip recorded — its route, its **Journal** photos, its **Snack**s and their **Verdict**s, and its busiest day. It shows no money. A card with nothing to say is left out rather than shown empty. It is worked out from the Trip each time it is opened and never frozen, so a Verdict given late or a day caught up afterwards changes it. It cannot be opened before the Trip is **Past**; from then on the way in sits on the **Home** and stays there.
+The look back at a Trip that its **Traveller**s tap through together once it is over: a short run of full-screen cards, one idea per card, made from what the Trip recorded — its route, its **Journal** photos, its **Snack**s and their **Verdict**s, and its busiest day. It shows no money. A card with nothing to say is left out rather than shown empty. It is worked out from the Trip each time it is opened and never frozen, so a Verdict given late or a day caught up afterwards changes it. It cannot be opened until the Trip is **Past** and a Traveller has **wrapped** it — a one-time say-so, for every Traveller, that the record is as finished as it is going to be; until then the **Home** shows what each Traveller still has **Waiting on you**. Wrapping freezes nothing: a Verdict or Journal day added later still appears. Family on a **Share link** see it only once it is wrapped.
 _Avoid_: Recap, summary, year in review, highlights reel, story (a card run is not a separate thing from Trip wrapped)
 
 **Snack**:

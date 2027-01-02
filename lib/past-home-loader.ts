@@ -30,6 +30,10 @@ import { paidPct } from "@/lib/money/summary-lines";
 import type { RouteMapStop } from "@/lib/route-map";
 import { orderPlanStops } from "@/lib/plan-order";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
+import { loadJournalWindow } from "@/lib/journal-window-loader";
+import { countSnacksWaiting } from "@/lib/snack-loader";
+import { TRAVELLER_SELECT, travellerFirstName } from "@/lib/traveller";
+import { journalDatesToCatchUp } from "@/lib/waiting-on-me";
 
 const COST_SELECT = {
   id: true,
@@ -48,12 +52,41 @@ const COST_SELECT = {
   settlement: true,
 } as const;
 
+export interface TravellerWaiting {
+  /** First name; null for the viewer. */
+  name: string | null;
+  journalDays: number;
+  snacks: number;
+}
+
+/** Each Traveller with something Waiting on you, in the order they joined the Trip. */
+async function loadEveryonesWaiting(tripId: string, viewerId: string): Promise<TravellerWaiting[]> {
+  const [members, entries, window] = await Promise.all([
+    db.tripMember.findMany({
+      where: { tripId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { user: { select: TRAVELLER_SELECT } },
+    }),
+    db.journalEntry.findMany({ where: { tripId }, select: { authorId: true, date: true } }),
+    loadJournalWindow(tripId),
+  ]);
+  const everyone = await Promise.all(
+    members.map(async ({ user }) => ({
+      name: user.id === viewerId ? null : travellerFirstName(user),
+      journalDays: journalDatesToCatchUp(window, entries.filter((e) => e.authorId === user.id).map((e) => e.date)).length,
+      snacks: await countSnacksWaiting(tripId, user.id),
+    })),
+  );
+  return everyone.filter((w) => w.journalDays > 0 || w.snacks > 0);
+}
+
 async function loadPastHomeUncached(
   tripId: string,
   tripStart: string,
   tripEnd: string | null,
   homeCurrency: string,
   viewerId: string,
+  wrapped: boolean,
 ) {
   const v = await loadSurpriseVisibility(tripId, viewerId);
   const startDate = tripStart;
@@ -67,6 +100,7 @@ async function loadPastHomeUncached(
     costs,
     exchangeRates,
     journalCount,
+    waiting,
   ] = await Promise.all([
     db.stop.findMany({
       where: { tripId, arriveDate: { not: null } },
@@ -124,6 +158,7 @@ async function loadPastHomeUncached(
       select: { base: true, quote: true, rate: true },
     }),
     db.journalEntry.count({ where: { tripId } }),
+    wrapped ? null : loadEveryonesWaiting(tripId, viewerId),
   ]);
 
   // ---------------------------------------------------------------------------
@@ -216,6 +251,7 @@ async function loadPastHomeUncached(
     underBudget,
     pct,
     journalCount,
+    waiting,
   };
 }
 

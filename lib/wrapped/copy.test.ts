@@ -111,6 +111,20 @@ describe("COPY", () => {
     expect(COPY.ateBest.tag("Munich", 8.1)).toBe("Munich 8.1");
   });
 
+  it("writes the prompt to wrap the Trip", () => {
+    expect(COPY.wrap.stillToFinish).toBe("Still to finish before you wrap it:");
+    expect(COPY.wrap.personLine(null, 3, 5)).toBe("You: 3 Journal days and 5 Snacks");
+    expect(COPY.wrap.personLine("Alex", 1, 1)).toBe("Alex: 1 Journal day and 1 Snack");
+    expect(COPY.wrap.personLine("Alex", 2, 0)).toBe("Alex: 2 Journal days");
+    expect(COPY.wrap.personLine(null, 0, 4)).toBe("You: 4 Snacks");
+    expect(COPY.wrap.allIn(24, 7)).toBe("Everything’s in. 24 nights and 7 Stops, ready to look back on.");
+    expect(COPY.wrap.allIn(1, 1)).toBe("Everything’s in. 1 night and 1 Stop, ready to look back on.");
+    expect(COPY.wrap.finishYours).toBe("Finish yours");
+    expect(COPY.wrap.asItIs).toBe("Wrap it as it is");
+    expect(COPY.wrap.wrapIt).toBe("Wrap it");
+    expect(COPY.wrap.family).toBe("Once it’s wrapped, family with a Share link can watch it too.");
+  });
+
   it("writes the last cards, the way in and the sheet", () => {
     expect(COPY.busiest.heading("Friday 11 December", "Munich", 9)).toBe("Friday 11 December, Munich. 9 things.");
     expect(COPY.busiest.heading("Friday 11 December", null, 9)).toBe("Friday 11 December. 9 things.");

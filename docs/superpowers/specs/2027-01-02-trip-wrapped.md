@@ -171,3 +171,30 @@ Plurals: `1 night`, `1 Stop`, `1 train`, `1 flight`, `1 bus`/`2 buses`, `1 car`,
 A local-only seed makes four Past Trips (full two-person, thin, one-person, three-person) on the Docker
 database. Dev-server screenshots are taken with the Maps and Anthropic keys blank. Cam sees screenshots
 before the branch is called finished.
+
+## 12. Wrapping it (agreed with Cam 2027-01-02, after the first build)
+
+Trip wrapped does not open just because the Trip is over. A Traveller wraps it first.
+
+- **Stored:** one nullable timestamp on the Trip, `wrappedAt`. This is the one schema change (it replaces "no schema
+  change" in §1). Nothing else is stored; the cards are still worked out on every open.
+- **Not wrapped yet:** `/trips/<trip>/wrapped` redirects to the Trip's Home. On a Share link the page is not found
+  and the front page shows no way in.
+- **The Home card on a Past Trip that is not wrapped** is a prompt, not a way in:
+  - Title `Trip wrapped`.
+  - When anyone has something waiting: the line `Still to finish before you wrap it:` and one line per Traveller with
+    something waiting, from the existing **Waiting on you** counts (each Snack they have given no Verdict; each day
+    of the Trip on which they have no Journal entry): `{You}: {3 Journal days} and {5 Snacks}` (just one part when
+    the other is zero; the viewer is `You`, others by first name; Travellers with nothing waiting are not listed).
+  - Buttons: `Finish yours` (only when the viewer has something waiting; goes where the Home's existing Waiting on
+    you link goes) and `Wrap it as it is`.
+  - When nobody has anything waiting: the line `Everything’s in. {24 nights} and {7 Stops}, ready to look back on.`
+    and one button, `Wrap it`.
+  - Under the buttons, always: `Once it’s wrapped, family with a Share link can watch it too.`
+- **Wrapping:** any Traveller of the Trip may do it, only when the Trip is Past. It sets `wrappedAt` once; pressing
+  again changes nothing. It is for every Traveller. There is no un-wrap. No confirmation step: anything added later
+  still shows, because nothing is frozen.
+- **After wrapping:** the Home card is the `Watch it` way in (§1), and pressing a wrap button takes the Traveller
+  straight into Trip wrapped.
+- **Release note** (replaces §10): "Trip wrapped: once a Trip is over, wrap it from its Home to get a look back you
+  tap through together, made from your Journal and Snacks."

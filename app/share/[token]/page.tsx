@@ -966,7 +966,7 @@ export default async function SharePage({
                   )}
                 </div>
               </div>
-              {key === "hero" && stage === "after" && shareLink.includeJournal && (
+              {key === "hero" && stage === "after" && shareLink.includeJournal && trip.wrappedAt && (
                 // A row of its own: the trip card is height: 100% of its cell and would push a sibling out of it.
                 <div className={cn("min-w-0", PLACEMENT.after.hero)}>
                   <WrappedWayIn

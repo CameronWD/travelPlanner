@@ -28,7 +28,7 @@ export interface ReleaseNote {
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
     publishedAt: "2027-01-02T14:41:00Z",
-    text: "Trip wrapped: once a Trip is over, its Home has a look back you tap through together, made from your Journal and Snacks.",
+    text: "Trip wrapped: once a Trip is over, wrap it from its Home to get a look back you tap through together, made from your Journal and Snacks.",
   },
   {
     publishedAt: "2027-01-02T10:54:00Z",

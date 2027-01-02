@@ -22,6 +22,7 @@ const SHARE_TRIP_SELECT = {
   homeLng: true,
   homeTimezone: true,
   roundTrip: true,
+  wrappedAt: true,
   // homeCurrency intentionally omitted — no money on public page
 } as const;
 

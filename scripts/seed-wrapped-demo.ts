@@ -53,6 +53,7 @@ interface SnackSpec {
 
 interface TripSpec {
   name: string;
+  wrapped: boolean;
   members: Traveller[];
   stops: [place: Place, nights: number][];
   legs: Leg[];
@@ -154,6 +155,7 @@ function trips(sam: Traveller, alex: Traveller, jo: Traveller): TripSpec[] {
   return [
     {
       name: "Wrapped: full",
+      wrapped: true,
       members: [sam, alex],
       stops: FULL_STOPS,
       legs: [
@@ -175,6 +177,7 @@ function trips(sam: Traveller, alex: Traveller, jo: Traveller): TripSpec[] {
     },
     {
       name: "Wrapped: thin",
+      wrapped: false,
       members: [sam, alex],
       stops: [["Paris", 2], ["Strasbourg", 2]],
       legs: [{ mode: "TRAIN", from: "Paris", to: "Strasbourg", dep: [2, "10:25"], arr: [2, "12:11"] }],
@@ -188,6 +191,7 @@ function trips(sam: Traveller, alex: Traveller, jo: Traveller): TripSpec[] {
     },
     {
       name: "Wrapped: solo",
+      wrapped: true,
       members: [sam],
       stops: [["Munich", 3], ["Salzburg", 3], ["Vienna", 4]],
       legs: [
@@ -202,6 +206,7 @@ function trips(sam: Traveller, alex: Traveller, jo: Traveller): TripSpec[] {
     },
     {
       name: "Wrapped: three",
+      wrapped: true,
       members: [sam, alex, jo],
       stops: [["Vienna", 3], ["Prague", 3], ["Munich", 2]],
       legs: [
@@ -276,6 +281,7 @@ async function createTrip(spec: TripSpec, endDate: string) {
       homeLng: HOME.lng,
       homeCountryCode: "au",
       homeTimezone: HOME.timezone,
+      wrappedAt: spec.wrapped ? new Date() : null,
       createdById: spec.members[0].id,
       members: {
         create: spec.members.map((m, i) => ({
