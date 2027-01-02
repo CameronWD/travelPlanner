@@ -2,5 +2,6 @@
   "app/landing/sample-cards.tsx",
   "components/trips/polaroid.tsx",
   "components/trips/cover-stamp.tsx",
-  "components/weather/**"
+  "components/weather/**",
+  "components/wrapped/wrapped.css"
 ]
