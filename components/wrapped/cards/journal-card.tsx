@@ -10,6 +10,7 @@ const MIN_COLUMNS = 6;
 const GAP = 6;
 const GRID_TOP = 20;
 const LEGEND_TOP = 16;
+const MIN_TILE = 28;
 
 export function gridColumns(count: number, width: number, height: number, gap: number): number {
   let columns = MIN_COLUMNS;
@@ -23,6 +24,15 @@ export function gridColumns(count: number, width: number, height: number, gap: n
   return columns;
 }
 
+export function gridLayout(count: number, width: number, height: number, gap: number): { columns: number; shown: number } {
+  const columns = gridColumns(count, width, height, gap);
+  const most = Math.max(MIN_COLUMNS, Math.floor((width + gap) / (MIN_TILE + gap)));
+  if (width <= 0 || columns <= most) return { columns, shown: count };
+  const tile = (width - (most - 1) * gap) / most;
+  const rows = Math.max(1, Math.floor((height + gap) / (tile + gap)));
+  return { columns: most, shown: Math.min(count, most * rows) };
+}
+
 export function JournalCard({
   card,
   tripName,
@@ -34,8 +44,9 @@ export function JournalCard({
 }) {
   const areaRef = useRef<HTMLDivElement>(null);
   const legendRef = useRef<HTMLDivElement>(null);
-  const [columns, setColumns] = useState(MIN_COLUMNS);
   const count = card.photos.length;
+  const [{ columns, shown }, setLayout] = useState({ columns: MIN_COLUMNS, shown: count });
+  const photos = shown < count ? Array.from({ length: shown }, (_, i) => card.photos[Math.floor((i * count) / shown)]) : card.photos;
 
   useEffect(() => {
     const area = areaRef.current;
@@ -43,7 +54,7 @@ export function JournalCard({
     if (!area || !legend) return;
     const observer = new ResizeObserver(() => {
       const free = area.clientHeight - GRID_TOP - LEGEND_TOP - legend.offsetHeight;
-      setColumns(gridColumns(count, area.clientWidth, free, GAP));
+      setLayout(gridLayout(count, area.clientWidth, free, GAP));
     });
     observer.observe(area);
     observer.observe(legend);
@@ -57,7 +68,7 @@ export function JournalCard({
       {/* The area's height comes from the card, never from the grid, so adding columns cannot feed back into the measurement. */}
       <div ref={areaRef} style={{ flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column" }}>
         <div className="tw-photos" style={{ marginTop: GRID_TOP, gap: GAP, gridTemplateColumns: `repeat(${columns},minmax(0,1fr))` }}>
-          {card.photos.map((photo, i) => (
+          {photos.map((photo, i) => (
             <span key={i} style={{ "--edge": `var(--${photo.tone ?? "coral"})`, overflow: "hidden" } as React.CSSProperties}>
               <PhotoTile polaroid={photo} className="block size-full object-cover" />
             </span>

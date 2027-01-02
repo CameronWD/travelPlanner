@@ -71,7 +71,7 @@ A card with no Stop (a Gap day, a Snack with no Stop) is coral. The progress bar
   used (not OTHER), largest distance first, at most four; then longest and shortest leg between two Stops
   (shortest only when there are two or more). Earth = 40,075 km; bar capped at 100%.
 - **Every photo:** all Journal photos in date order, A before B within a day, each edged in its Stop's colour.
-  The grid adds columns (6, 7, 8 …) until it fits the card without scrolling. A tap advances like any card.
+  The grid adds columns (6, 7, 8 …) until it fits the card without scrolling. Tiles never go below about 28 px: past that the grid shows an evenly spaced sample that fits, and the foot still gives the true count. A tap advances like any card.
 - **Same day:** the day where two people have a photo and the combined caption length is longest; ties to the
   later day. Captions are clamped to three lines.
 - **Joint favourite:** highest combined score among counted Snacks with two or more scores. Also: how many of

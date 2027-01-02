@@ -5,7 +5,7 @@ import * as toasts from "@/components/ui/use-toast";
 import type { Polaroid, WrappedCard, WrappedPerson } from "@/lib/wrapped/types";
 import { WrappedPlayerContext, type WrappedPlayer } from "../player-context";
 import { ClosingCard, type ClosingActions } from "./closing-card";
-import { gridColumns, JournalCard } from "./journal-card";
+import { gridColumns, gridLayout, JournalCard } from "./journal-card";
 import { NumbersCard } from "./numbers-card";
 import { OpeningCard } from "./opening-card";
 import { RouteCard } from "./route-card";
@@ -232,6 +232,13 @@ describe("JournalCard", () => {
   it("keeps 6 columns with nothing measured, and stops at one row", () => {
     expect(gridColumns(200, 0, 0, 6)).toBe(6);
     expect(gridColumns(20, 354, 1, 6)).toBe(20);
+  });
+
+  it("stops shrinking tiles at 28px and shows as many as fit", () => {
+    expect(gridLayout(41, 346, 470, 6)).toEqual({ columns: 6, shown: 41 });
+    expect(gridLayout(70, 346, 470, 6)).toEqual({ columns: 8, shown: 70 });
+    expect(gridLayout(300, 346, 470, 6)).toEqual({ columns: 10, shown: 130 });
+    expect(gridLayout(300, 0, 0, 6)).toEqual({ columns: 6, shown: 300 });
   });
 });
 
