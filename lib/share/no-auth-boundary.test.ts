@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = path.resolve(__dirname, "../..");
 const ENTRIES = [
   "app/share/[token]/page.tsx",
+  "app/share/[token]/wrapped/page.tsx",
   "app/share/[token]/journal-photo/[attachmentId]/route.ts",
   "app/share/[token]/traveller-photo/[userId]/route.ts",
   "lib/wrapped/share-loader.ts",

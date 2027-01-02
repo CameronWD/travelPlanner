@@ -1239,6 +1239,29 @@ describe("SharePage — after the trip (spec 2026-12-04 R5)", () => {
   });
 });
 
+describe("SharePage — the way in to Trip wrapped (spec 2027-01-02 §1)", () => {
+  const wayIn = () => screen.queryByRole("link", { name: "Watch it" });
+
+  it("sits directly under the trip card once the Trip is Past, in a row of its own", async () => {
+    const { container } = await renderStage("after");
+    expect(wayIn()).toHaveAttribute("href", "/share/eu-christmas-tok/wrapped");
+    expect(screen.getByText("3 nights and 2 Stops, looked back on.")).toBeInTheDocument();
+    const hero = container.querySelector<HTMLElement>("[data-share-section='hero']")!;
+    expect(hero.contains(wayIn())).toBe(false);
+    expect(hero.nextElementSibling!.contains(wayIn())).toBe(true);
+  });
+
+  it("is absent when the link does not share the Journal", async () => {
+    await renderStage("after", { includeJournal: false });
+    expect(wayIn()).toBeNull();
+  });
+
+  it.each(["before", "during"] as const)("is absent %s the Trip", async (stage) => {
+    await renderStage(stage);
+    expect(wayIn()).toBeNull();
+  });
+});
+
 describe("SharePage — the promo (spec 2026-12-04 R5)", () => {
   it("is the same one line, last on the page, before, during and after the trip", async () => {
     const texts: string[] = [];
