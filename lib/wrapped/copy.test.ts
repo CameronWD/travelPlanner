@@ -122,5 +122,7 @@ describe("COPY", () => {
     expect(COPY.journal.foot(41, 24)).toBe("41 photos over 24 days.");
     expect(COPY.wayIn.line(24, 7)).toBe("24 nights and 7 Stops, looked back on.");
     expect(COPY.sheet.none).toBe("No Share link shows the Journal yet.");
+    expect(COPY.sheet.copied).toBe("Link copied");
+    expect(COPY.sheet.copyFailed).toBe("Couldn’t copy the link.");
   });
 });

@@ -167,6 +167,11 @@ describe("NumbersCard", () => {
     footnote: "Times marked ≈ are estimates from distance and type of travel.",
   };
 
+  it("lets tile figures wrap", () => {
+    show(<NumbersCard card={numbers} tripName={TRIP} people={people} />);
+    expect(screen.getByText("2 flights, 32,600 km")).not.toHaveClass("tw-name");
+  });
+
   it("shows the total, tiles, bar and footnote", () => {
     const { container } = show(<NumbersCard card={numbers} tripName={TRIP} people={people} />);
     expect(screen.getByText("35,300 km")).toBeInTheDocument();
@@ -182,12 +187,13 @@ describe("NumbersCard", () => {
     expect(container.querySelector(".tw-track__pin")).not.toBeNull();
   });
 
-  it("leaves out the footnote, home label and pin when not given", () => {
+  it("leaves out the footnote, Home label and pin when not given, keeping the scale", () => {
     const { container } = show(
       <NumbersCard card={{ ...numbers, footnote: null, homeName: null }} tripName={TRIP} people={people} />,
     );
     expect(screen.queryByText(numbers.footnote!)).toBeNull();
-    expect(screen.queryByText("Once round the Earth")).toBeNull();
+    expect(screen.queryByText("Gold Coast")).toBeNull();
+    expect(screen.getByText("Once round the Earth")).toHaveStyle({ marginLeft: "auto" });
     expect(container.querySelector(".tw-track__pin")).toBeNull();
     expect(container.querySelector(".tw-track__fill")).not.toBeNull();
   });
@@ -312,6 +318,33 @@ describe("ClosingCard", () => {
     await press("Close");
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(button).toHaveFocus();
+  });
+
+  it("keeps the sheet open when the copy fails", async () => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    writeText.mockRejectedValue(new Error("denied"));
+    showClosing(traveller([link, { label: "Friends", url: "https://teepee.test/share/eu-def/wrapped" }]));
+    await press("Send to family");
+    await press("Friends");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it.each([0, 1, 3])("shows %i polaroids", (count) => {
+    const { container } = show(
+      <ClosingCard
+        card={{ ...closing, polaroids: Array.from({ length: count }, () => closing.polaroids[0]) }}
+        tripName={TRIP}
+        people={people}
+        actions={traveller([link])}
+      />,
+    );
+    expect(container.querySelectorAll(".tw-fan figure")).toHaveLength(count);
+    expect(screen.getByRole("button", { name: "Send to family" })).toBeInTheDocument();
+  });
+
+  it("leaves out a null line", () => {
+    show(<ClosingCard card={{ ...closing, line: null }} tripName={TRIP} people={people} actions={traveller([link])} />);
+    expect(screen.queryByText(closing.line!)).toBeNull();
   });
 
   it("watches again from the first card", async () => {

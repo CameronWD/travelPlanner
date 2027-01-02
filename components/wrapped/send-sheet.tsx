@@ -20,9 +20,10 @@ export async function shareLink(url: string, title?: string): Promise<boolean> {
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast({ title: "Link copied" });
+    toast({ title: COPY.sheet.copied });
   } catch {
-    toastRejected("Couldn’t copy the link.");
+    toastRejected(COPY.sheet.copyFailed);
+    return false;
   }
   return true;
 }

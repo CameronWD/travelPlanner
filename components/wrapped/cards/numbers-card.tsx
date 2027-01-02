@@ -31,18 +31,16 @@ export function NumbersCard({
           </span>
         )}
       </div>
-      {card.homeName !== null && (
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12, fontWeight: 700, marginTop: 8 }}>
-          <span className="tw-name">{card.homeName}</span>
-          <span style={{ flexShrink: 0 }}>{COPY.numbers.onceRound}</span>
-        </div>
-      )}
+      <div style={{ display: "flex", gap: 12, fontSize: 12, fontWeight: 700, marginTop: 8 }}>
+        {card.homeName !== null && <span className="tw-name">{card.homeName}</span>}
+        <span style={{ flexShrink: 0, marginLeft: "auto" }}>{COPY.numbers.onceRound}</span>
+      </div>
       <div className="tw-tiles" style={{ marginTop: "auto" }}>
         {card.tiles.map((tile, i) => (
           <div key={i} className="tw-tile" style={{ "--c": `var(--${tile.tone})`, minWidth: 0 } as React.CSSProperties}>
             <b>{tile.big}</b>
             <strong>{tile.label}</strong>
-            <small className="tw-name">{tile.small}</small>
+            <small style={{ overflowWrap: "anywhere" }}>{tile.small}</small>
           </div>
         ))}
       </div>

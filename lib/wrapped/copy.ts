@@ -155,5 +155,7 @@ export const COPY = {
     title: "Send to family",
     none: "No Share link shows the Journal yet.",
     setUp: "Set up a Share link",
+    copied: "Link copied",
+    copyFailed: "Couldn’t copy the link.",
   },
 };
