@@ -3,17 +3,15 @@ import { smallPhotoUrl } from "@/lib/attachment-url";
 import { db } from "@/lib/db";
 import { orderPlanStops } from "@/lib/plan-order";
 import { snackStop } from "@/lib/snacks";
-import { stopHue } from "@/lib/stop-colours";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { TRAVELLER_SELECT, travellerFirstName, type TravellerLike } from "@/lib/traveller";
-import { legEndPoints } from "@/lib/travel-stats-loader";
-import type { StopTone, WrappedInput, WrappedPerson, WrappedPhoto } from "@/lib/wrapped/types";
+import { toLegs, toPerson, toStops } from "@/lib/wrapped/input-parts";
+import type { WrappedInput, WrappedPerson, WrappedPhoto } from "@/lib/wrapped/types";
 
 const photo = (url: string): WrappedPhoto => ({ url, smallUrl: smallPhotoUrl(url) });
 
 export function toWrappedPerson(u: TravellerLike): WrappedPerson {
-  const name = travellerFirstName(u);
-  return { id: u.id, name, initial: [...name][0]!.toUpperCase() };
+  return toPerson(u.id, travellerFirstName(u));
 }
 
 // The caller has already access-checked `tripId`.
@@ -90,8 +88,6 @@ export async function loadWrappedInput(tripId: string, viewerId: string): Promis
   }
 
   const hidden = new Set(visibility.hiddenStopIds);
-  const stopsById = new Map(stops.map((s) => [s.id, s]));
-  const home = trip.homeLat != null && trip.homeLng != null ? { lat: trip.homeLat, lng: trip.homeLng } : null;
   const dated = stops.filter(
     (s): s is typeof s & { arriveDate: string; departDate: string } => s.arriveDate != null && s.departDate != null,
   );
@@ -105,23 +101,8 @@ export async function loadWrappedInput(tripId: string, viewerId: string): Promis
       homeName: trip.homeName,
     },
     people: members.map((m) => toWrappedPerson(m.user)),
-    stops: orderPlanStops(dated)
-      .filter((s) => !hidden.has(s.id))
-      .map((s) => ({
-        id: s.id,
-        name: s.name,
-        arriveDate: s.arriveDate,
-        departDate: s.departDate,
-        tone: stopHue(s.sortOrder) as StopTone,
-      })),
-    legs: transports.map((t) => ({
-      mode: t.mode,
-      fromStopId: t.fromStopId,
-      toStopId: t.toStopId,
-      ...legEndPoints(t, stopsById, home),
-      depAt: t.depAt,
-      arrAt: t.arrAt,
-    })),
+    stops: toStops(orderPlanStops(dated), visibility.hiddenStopIds),
+    legs: toLegs(transports, stops, trip),
     journal: entries
       .filter((e) => e.photo.mime.startsWith("image/"))
       .map((e) => ({ date: e.date, authorId: e.authorId, caption: e.body, photo: photo(e.photo.url) })),

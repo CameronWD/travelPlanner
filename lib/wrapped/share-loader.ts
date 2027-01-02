@@ -6,11 +6,10 @@ import { loadShareStops } from "@/lib/share/lookup";
 import { shareTraveller } from "@/lib/share/share-traveller";
 import { loadShareSnacks } from "@/lib/share/snacks";
 import { scheduledShareStops } from "@/lib/share/view";
-import { stopHue } from "@/lib/stop-colours";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
-import { legEndPoints } from "@/lib/travel-stats-loader";
-import type { StopTone, WrappedInput } from "@/lib/wrapped/types";
+import { toLegs, toPerson, toStops } from "@/lib/wrapped/input-parts";
+import type { WrappedInput } from "@/lib/wrapped/types";
 
 // The caller has resolved `link` with findShareLink and checked includeJournal.
 export async function loadShareWrappedInput(link: {
@@ -73,36 +72,15 @@ export async function loadShareWrappedInput(link: {
       : null,
   ]);
 
-  const hidden = new Set(visibility.hiddenStopIds);
-  const stopsById = new Map(stops.map((s) => [s.id, s]));
-  const home = trip.homeLat != null && trip.homeLng != null ? { lat: trip.homeLat, lng: trip.homeLng } : null;
-
   return {
     audience: "share",
     trip: { name: trip.name, startDate, endDate, homeName: trip.homeName },
     people: members.map((m) => {
-      const { id, firstName } = shareTraveller(m.user, { token, showPhoto: false });
-      return { id, name: firstName, initial: [...firstName][0]!.toUpperCase() };
+      const { id, name } = shareTraveller(m.user, { token, showPhoto: false });
+      return toPerson(id, name);
     }),
-    stops: scheduled
-      .filter((s) => !hidden.has(s.id))
-      .map((s) => ({
-        id: s.id,
-        name: s.name,
-        arriveDate: s.arriveDate,
-        departDate: s.departDate,
-        tone: stopHue(s.sortOrder) as StopTone,
-      })),
-    legs:
-      transports &&
-      transports.map((t) => ({
-        mode: t.mode,
-        fromStopId: t.fromStopId,
-        toStopId: t.toStopId,
-        ...legEndPoints(t, stopsById, home),
-        depAt: t.depAt,
-        arrAt: t.arrAt,
-      })),
+    stops: toStops(scheduled, visibility.hiddenStopIds),
+    legs: transports && toLegs(transports, stops, trip),
     journal: [...entries]
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((e) => {
