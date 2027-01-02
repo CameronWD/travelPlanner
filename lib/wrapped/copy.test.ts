@@ -41,6 +41,20 @@ describe("COPY", () => {
     expect(COPY.numbers.fromTo("Paris", "Strasbourg")).toBe("Paris → Strasbourg");
   });
 
+  it("writes hours", () => {
+    expect(COPY.numbers.hours(40, false)).toBe("40 min");
+    expect(COPY.numbers.hours(40, true)).toBe("≈40 min");
+    expect(COPY.numbers.hours(59.7, false)).toBe("1 h");
+    expect(COPY.numbers.hours(60, false)).toBe("1 h");
+    expect(COPY.numbers.hours(2460, false)).toBe("41 h");
+    expect(COPY.numbers.hours(2460, true)).toBe("≈41 h");
+  });
+
+  it("writes a route leg", () => {
+    expect(COPY.route.leg("TRAIN", 460)).toBe("Train · 460 km");
+    expect(COPY.route.leg("FLIGHT", 16300)).toBe("Flight · 16,300 km");
+  });
+
   it("writes the joint favourite foot", () => {
     expect(COPY.joint.foot(3, 37, true)).toBe(
       "You gave the same score 3 times in 37 Snacks. This was the best of them.",

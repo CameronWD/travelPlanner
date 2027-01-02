@@ -42,10 +42,16 @@ export const COPY = {
     kicker: "The route",
     headline: "The first photo at every Stop.",
     more: (n: number) => `${thousands(n)} more ${n === 1 ? "Stop" : "Stops"} ↓`,
+    leg: (mode: string, km: number) =>
+      `${mode.charAt(0).toUpperCase()}${mode.slice(1).toLowerCase()} · ${thousands(km)} km`,
   },
   numbers: {
     kicker: "The numbers",
     km: (n: number) => `${thousands(n)} km`,
+    hours: (minutes: number, approx: boolean) => {
+      const whole = Math.round(minutes);
+      return `${approx ? "≈" : ""}${whole < 60 ? `${whole} min` : `${thousands(whole / 60)} h`}`;
+    },
     earth: (ratio: number) =>
       ratio >= 1
         ? `${oneDecimal(ratio)} times round the Earth. Mostly sitting down.`
