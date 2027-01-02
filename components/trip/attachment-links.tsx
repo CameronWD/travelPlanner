@@ -10,9 +10,11 @@ function FileList({ files }: { files: AttachmentView[] }) {
       {files.map((a) => (
         <li key={a.id}>
           <AttachmentLink href={a.url} mime={a.mime}
-            className="inline-flex w-full items-center gap-1 pointer-coarse:min-h-8 text-meta text-muted-foreground hover:text-foreground underline">
-            <Paperclip className="size-3 shrink-0" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{attachmentName(a)}</span>
-            {a.filedOn ? <>{" "}<span className="sr-only">on </span><span className="shrink-0 whitespace-nowrap text-muted-foreground/80">{a.filedOn}</span></> : null}
+            className="inline-flex w-full flex-col justify-center pointer-coarse:min-h-8 text-meta text-muted-foreground hover:text-foreground underline">
+            <span className="flex min-w-0 items-center gap-1">
+              <Paperclip className="size-3 shrink-0" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{attachmentName(a)}</span>
+            </span>
+            {a.filedOn ? <>{" "}<span className="break-words pl-4 text-muted-foreground/80"><span className="sr-only">on </span>{a.filedOn}</span></> : null}
           </AttachmentLink>
         </li>
       ))}

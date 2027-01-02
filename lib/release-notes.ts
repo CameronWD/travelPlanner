@@ -27,6 +27,10 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    publishedAt: "2027-01-02T10:54:00Z",
+    text: "On a phone, a file from the rest of a booking no longer has its name squeezed to one letter per line. Thanks Cam.",
+  },
+  {
     publishedAt: "2026-12-29T20:45:00Z",
     text: "A Journal caption can now run to 1500 characters, and the count sits under the box as you write.",
   },

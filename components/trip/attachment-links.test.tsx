@@ -85,10 +85,22 @@ it("lets a long unbroken file name wrap inside its own element", () => {
   expect(label.className).toContain("[overflow-wrap:anywhere]");
 });
 
-it("keeps the filed-on date whole beside a long file name", () => {
+it("puts a booking partner's leg on its own line under the name, free to wrap", () => {
   const name = "Eurostar_eTicket_9014_LONDON-PARIS_2026-12-18_CONFIRMED.pdf";
-  render(<AttachmentLinks attachments={[att, { ...att, id: "a2", filename: name, filedOn: "Denpasar → Bangkok" }]} />);
-  const date = screen.getByText("Denpasar → Bangkok");
-  expect(date.className).toContain("shrink-0");
-  expect(date.className).toContain("whitespace-nowrap");
+  const leg = "ROME FIUMICINO Terminal: 3 → DOHA HAMAD INTERNATIONAL";
+  render(<AttachmentLinks attachments={[att, { ...att, id: "a2", filename: name, filedOn: leg }]} />);
+  const link = screen.getByRole("link", { name: `${name} on ${leg}` });
+  const label = within(link).getByText(name);
+  const legLabel = within(link).getByText(leg);
+  expect(link.className).toMatch(/flex-col/);
+  expect(label.parentElement).not.toBe(link);
+  expect(label.parentElement).not.toContainElement(legLabel);
+  expect(legLabel.className).toContain("break-words");
+  expect(legLabel.className).not.toContain("shrink-0");
+  expect(legLabel.className).not.toContain("whitespace-nowrap");
+});
+
+it("keeps a leg's own file to a single row", () => {
+  render(<AttachmentLinks attachments={[att]} />);
+  expect(screen.getByRole("link", { name: "boarding.pdf" }).children).toHaveLength(1);
 });
