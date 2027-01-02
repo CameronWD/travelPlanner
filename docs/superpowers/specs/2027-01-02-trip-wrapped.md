@@ -20,6 +20,8 @@ Closes Feedback note `cmxq03fk3000308l5041kmfal` (site: main).
 
 - People are ordered by when they joined the Trip (`TripMember.createdAt`); the first is A. Same for everyone.
 - A Traveller takes part only if they have at least one Journal photo or one scored Verdict. Others are left out.
+  For Travellers this is decided from everything the Trip recorded, whoever is looking. On a Share link it is decided only
+  from what that link may show, so a person whose only entry is hidden from the link is not named.
 - One person: cards 5, 8, 10 drop; card 7 reads "Your top 5" with no other-score line.
 - Three or more: one top-5 card each (alternating coral, ink); joint favourite is the highest average among
   Snacks with two or more scores and shows every score; the split shows the highest and lowest scorer; same day
