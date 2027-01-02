@@ -235,10 +235,24 @@ describe("numbersCard", () => {
   });
 
   it("never prints NaN", () => {
-    const result = card([leg("OTHER", 0), leg("SOMETHING", 0, between("paris", "munich"))]);
+    const at0 = new Date("2026-12-01T14:00:00Z");
+    const result = card([
+      leg("WALK", 0),
+      leg("BUS", 60, { depAt: at0 }),
+      leg("CAR", 70, { arrAt: at0 }),
+      leg("TRAIN", 110, { depAt: at0, arrAt: at0 }),
+      leg("OTHER", 0),
+      leg("SOMETHING", 0, between("paris", "munich")),
+    ]);
     expect(JSON.stringify(result)).not.toContain("NaN");
     expect(Number.isFinite(result.earthPct)).toBe(true);
-    expect(result.tiles.map((t) => t.label)).toEqual(["longest leg"]);
+    expect(result.tiles.map((t) => t.big)).toEqual(["≈1 h", "≈1 h", "≈1 h", "0 km"]);
+  });
+
+  it("gives no tile to a mode that rounds to no time, but still counts it", () => {
+    const legs = [leg("TRAIN", 460), leg("TRAIN", 150), leg("WALK", 0)];
+    expect(card(legs).tiles.map((t) => t.label)).toEqual(["on trains"]);
+    expect(routeCard(input({ legs }), PEOPLE).modeLine).toBe("2 trains · 1 walk");
   });
 });
 

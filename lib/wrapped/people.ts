@@ -1,3 +1,4 @@
+import { formatMonthYear, formatWeekdayLong, parseISODate } from "@/lib/dates";
 import { combinedOf } from "@/lib/snacks";
 import type { CountedSnack, WrappedInput, WrappedPerson, WrappedStop } from "./types";
 
@@ -27,6 +28,10 @@ export function stopForDate(date: string, stops: readonly WrappedStop[]): Wrappe
     stops.findLast((s) => s.departDate === date) ??
     null
   );
+}
+
+export function longDate(date: string): string {
+  return `${formatWeekdayLong(date)} ${parseISODate(date).getUTCDate()} ${formatMonthYear(date).split(" ")[0]}`;
 }
 
 export function oneDecimal(n: number): string {

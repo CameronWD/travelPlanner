@@ -1,15 +1,15 @@
 import { CATEGORY_VALUES, categoryLabel, type Category } from "@/lib/categories";
-import { formatMonthYear, formatWeekdayLong, nightsBetween, parseISODate } from "@/lib/dates";
+import { nightsBetween } from "@/lib/dates";
 import { haversineKm } from "@/lib/geo";
 import { COPY } from "./copy";
-import { stopForDate } from "./people";
+import { longDate, stopForDate } from "./people";
+import { entriesInOrder } from "./photo-cards";
 import {
   STOP_TONES,
   type NumberTile,
   type RouteRow,
   type StopTone,
   type WrappedCard,
-  type WrappedEntry,
   type WrappedInput,
   type WrappedItem,
   type WrappedLeg,
@@ -28,24 +28,8 @@ const measure = (legs: readonly WrappedLeg[]): Measured[] =>
 
 const sum = (numbers: readonly number[]) => numbers.reduce((total, n) => total + n, 0);
 
-function groupBy<T>(values: readonly T[], key: (value: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-  for (const value of values) {
-    const group = groups.get(key(value));
-    if (group) group.push(value);
-    else groups.set(key(value), [value]);
-  }
-  return groups;
-}
-
-function entriesByPeople(journal: readonly WrappedEntry[], people: readonly WrappedPerson[]) {
-  return people.flatMap((person) =>
-    journal.filter((e) => e.authorId === person.id).map((entry) => ({ entry, person })),
-  );
-}
-
 function modeLine(legs: readonly WrappedLeg[]): string | null {
-  const parts = [...groupBy(legs, (l) => l.mode)]
+  const parts = [...Map.groupBy(legs, (l) => l.mode)]
     .sort(([, a], [, b]) => b.length - a.length)
     .flatMap(([mode, group]) => {
       const unit = COPY.numbers.modeUnit(mode);
@@ -59,14 +43,14 @@ export function routeCard(
   people: readonly WrappedPerson[],
 ): Extract<WrappedCard, { key: "route" }> {
   const legs = input.legs ?? [];
-  const byDate = entriesByPeople(input.journal, people).sort((a, b) => a.entry.date.localeCompare(b.entry.date));
+  const entries = entriesInOrder(input, people);
   const rows = input.stops.flatMap((stop, i): RouteRow[] => {
     const row: RouteRow = {
       kind: "stop",
       name: stop.name,
       nights: nightsBetween(stop.arriveDate, stop.departDate),
       tone: stop.tone,
-      photo: byDate.find(({ entry }) => stopForDate(entry.date, input.stops)?.id === stop.id)?.entry.photo ?? null,
+      photo: entries.find((e) => stopForDate(e.date, input.stops)?.id === stop.id)?.photo ?? null,
     };
     const previous = input.stops[i - 1];
     if (!previous) return [row];
@@ -85,21 +69,24 @@ function legMinutes(leg: Measured): { minutes: number; estimated: boolean } {
 }
 
 function modeTiles(legs: readonly Measured[]) {
-  return [...groupBy(legs, (l) => l.mode)]
+  return [...Map.groupBy(legs, (l) => l.mode)]
     .flatMap(([mode, group]) => {
       const label = COPY.numbers.modeLabel(mode);
       const unit = COPY.numbers.modeUnit(mode);
-      return label && unit ? [{ label, unit, group, km: sum(group.map((l) => l.km)) }] : [];
+      if (!label || !unit) return [];
+      const times = group.map(legMinutes);
+      const minutes = sum(times.map((t) => t.minutes));
+      if (Math.round(minutes) === 0) return [];
+      const approx = times.some((t) => t.estimated);
+      return [{ label, unit, count: group.length, km: sum(group.map((l) => l.km)), minutes, approx }];
     })
     .sort((a, b) => b.km - a.km)
     .slice(0, 4)
-    .map(({ label, unit, group, km }, i) => {
-      const times = group.map(legMinutes);
-      const approx = times.some((t) => t.estimated);
+    .map(({ label, unit, count, km, minutes, approx }, i) => {
       const tile: NumberTile = {
-        big: COPY.numbers.hours(sum(times.map((t) => t.minutes)), approx),
+        big: COPY.numbers.hours(minutes, approx),
         label,
-        small: `${COPY.count(group.length, unit)}, ${COPY.thousands(km)} km`,
+        small: `${COPY.count(count, unit)}, ${COPY.numbers.km(km)}`,
         tone: STOP_TONES[i],
       };
       return { tile, approx };
@@ -153,9 +140,6 @@ export function numbersCard(input: WrappedInput): Extract<WrappedCard, { key: "n
 
 const isCategory = (value: string): value is Category => (CATEGORY_VALUES as string[]).includes(value);
 
-const longDate = (date: string) =>
-  `${formatWeekdayLong(date)} ${parseISODate(date).getUTCDate()} ${formatMonthYear(date).split(" ")[0]}`;
-
 const byStartTime = (a: WrappedItem, b: WrappedItem) => {
   if (a.startTime && b.startTime) return a.startTime.localeCompare(b.startTime);
   return Number(!a.startTime) - Number(!b.startTime);
@@ -165,7 +149,7 @@ export function busiestCard(
   input: WrappedInput,
   people: readonly WrappedPerson[],
 ): Extract<WrappedCard, { key: "busiest" }> | null {
-  const [busiest] = [...groupBy(input.items ?? [], (i) => i.date)]
+  const [busiest] = [...Map.groupBy(input.items ?? [], (i) => i.date)]
     .filter(([, items]) => items.length >= 3)
     .sort(([dateA, a], [dateB, b]) => b.length - a.length || dateA.localeCompare(dateB));
   if (!busiest) return null;
@@ -176,14 +160,12 @@ export function busiestCard(
     key: "busiest",
     tone: stop?.tone ?? "coral",
     heading: COPY.busiest.heading(longDate(date), stop?.name ?? null, items.length),
-    polaroids: entriesByPeople(input.journal, people)
-      .filter(({ entry }) => entry.date === date)
-      .map(({ entry, person }) => ({
-        photo: entry.photo,
-        tone: stop?.tone ?? null,
-        caption: person.name,
-        alt: entry.caption || person.name,
-      })),
+    polaroids: entriesInOrder(input, people)
+      .filter((e) => e.date === date)
+      .map((e) => {
+        const { name } = people.find((p) => p.id === e.authorId)!;
+        return { photo: e.photo, tone: stop?.tone ?? null, caption: name, alt: e.caption || name };
+      }),
     rows: [...items]
       .sort(byStartTime)
       .slice(0, shown)

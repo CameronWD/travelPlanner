@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { byRecency, countedSnacks, oneDecimal, participants, stopForDate } from "./people";
+import { byRecency, countedSnacks, longDate, oneDecimal, participants, stopForDate } from "./people";
 import type { WrappedInput, WrappedPerson, WrappedSnack, WrappedStop, WrappedVerdict } from "./types";
 
 const person = (id: string): WrappedPerson => ({ id, name: id.toUpperCase(), initial: id[0].toUpperCase() });
@@ -103,5 +103,12 @@ describe("oneDecimal and byRecency", () => {
     const older = { createdAt: "2026-12-01T00:00:00.000Z" };
     const newer = { createdAt: "2026-12-02T00:00:00.000Z" };
     expect([older, newer].sort(byRecency)).toEqual([newer, older]);
+  });
+});
+
+describe("longDate", () => {
+  it("names the weekday, day and month without the year", () => {
+    expect(longDate("2026-12-11")).toBe("Friday 11 December");
+    expect(longDate("2027-01-02")).toBe("Saturday 2 January");
   });
 });

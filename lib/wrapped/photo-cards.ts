@@ -1,14 +1,6 @@
-import {
-  formatDayLabel,
-  formatDayMonth,
-  formatDayRange,
-  formatMonthYear,
-  formatWeekdayLong,
-  nightsBetween,
-  parseISODate,
-} from "@/lib/dates";
+import { formatDayLabel, formatDayMonth, formatDayRange, nightsBetween } from "@/lib/dates";
 import { COPY } from "./copy";
-import { stopForDate } from "./people";
+import { longDate, stopForDate } from "./people";
 import type { Polaroid, WrappedCard, WrappedEntry, WrappedInput, WrappedPerson } from "./types";
 
 type Card<K extends WrappedCard["key"]> = Extract<WrappedCard, { key: K }>;
@@ -73,9 +65,6 @@ export function journalCard(input: WrappedInput, people: readonly WrappedPerson[
 }
 
 const captionLength = (entries: readonly WrappedEntry[]) => entries.reduce((sum, e) => sum + e.caption.length, 0);
-
-const longDate = (date: string) =>
-  `${formatWeekdayLong(date)} ${parseISODate(date).getUTCDate()} ${formatMonthYear(date).split(" ")[0]}`;
 
 export function sameDayCard(input: WrappedInput, people: readonly WrappedPerson[]): Card<"same-day"> | null {
   const days = Map.groupBy(entriesInOrder(input, people), (e) => e.date);
