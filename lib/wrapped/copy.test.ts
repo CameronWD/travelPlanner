@@ -119,6 +119,8 @@ describe("COPY", () => {
     expect(COPY.closing.line(1)).toBe("The last photo you took.");
     expect(COPY.closing.title).toBe("That’s the Trip.");
     expect(COPY.closing.seeAll(41)).toBe("See all 41 Journal photos");
+    expect(COPY.closing.counted).toBe("Teepee counts visits to this page.");
+    expect(COPY.closing.privacy).toBe("Privacy");
     expect(COPY.journal.foot(41, 24)).toBe("41 photos over 24 days.");
     expect(COPY.wayIn.line(24, 7)).toBe("24 nights and 7 Stops, looked back on.");
     expect(COPY.sheet.none).toBe("No Share link shows the Journal yet.");

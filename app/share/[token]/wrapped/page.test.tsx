@@ -28,6 +28,7 @@ vi.mock("@/components/share-visits/share-visit-recorder", () => ({
     return null;
   },
 }));
+vi.mock("../share-visit", () => ({ ShareRefresh: () => <div data-testid="share-refresh" /> }));
 vi.mock("@/components/wrapped/wrapped-player", () => ({
   WrappedPlayer: (props: PlayerProps) => {
     player(props);
@@ -119,6 +120,11 @@ describe("Trip wrapped on a Share link", () => {
   it("records the open by the stored token, as the wrapped page", async () => {
     render(await page());
     expect(recorder).toHaveBeenCalledWith({ token: "tok", refKey: shareRefParam("tok"), page: "wrapped" });
+  });
+
+  it("re-checks the link when a tab left open is looked at again", async () => {
+    render(await page());
+    expect(screen.getByTestId("share-refresh")).toBeInTheDocument();
   });
 
   it("closes with the link's Journal page and the landing page", async () => {

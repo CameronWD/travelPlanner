@@ -13,6 +13,7 @@ import { describePhase } from "@/lib/trip-phase";
 import { currentTripTimezone, todayISOInZone } from "@/lib/tz";
 import { buildWrapped } from "@/lib/wrapped/build";
 import { loadShareWrappedInput } from "@/lib/wrapped/share-loader";
+import { ShareRefresh } from "../share-visit";
 import "@/components/wrapped/wrapped.css";
 
 type Props = { params: Promise<{ token: string }> };
@@ -55,6 +56,7 @@ export default async function ShareWrappedPage({ params }: Props) {
 
   return (
     <div data-theme="light" className="light">
+      <ShareRefresh />
       <ShareVisitRecorder token={shareLink.token} refKey={refKey} page="wrapped" />
       <WrappedPlayer
         readOnly

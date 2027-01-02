@@ -97,6 +97,8 @@ A card with no Stop (a Gap day, a Snack with no Stop) is coral. The progress bar
 - `includeDailyPlans` off: busiest day drops.
 - Always light, like every Share link page. Header shows a "Read only" tag in place of close.
 - Closing buttons: "See all N Journal photos" (the link's Journal page) and "Made with Teepee" (the landing page).
+- Under those buttons, the Share footer's disclosure, "Teepee counts visits to this page." with a "Privacy" link
+  to the privacy page: this page has no footer.
 - Each open is recorded as a Share visit with page `wrapped`.
 
 ## 7. Send to family (Travellers' closing card)
@@ -150,7 +152,7 @@ All lines live in `lib/wrapped/copy.ts`. `{}` marks a value. Curly quotes and ap
 | Split | kicker `The one you argued about`; foot `{5} points apart. The next biggest split was {2}, over {Pretzel}.` or `{5} points apart.` |
 | Ate best | kicker `Where you ate best`; line `{6 Snacks}. Average {8.7} from both of you.` (one person: `Average {8.7}.`; three or more: `from all of you.`); tags `{Munich} {8.1}` |
 | Busiest day | kicker `Busiest day`; heading `{Friday 11 December}, {Munich}. {9} things.`; `+ {3} more` |
-| Closing | `That’s the Trip.`; `The last photo each of you took.` / `The last photo you took.`; `Send to family`; `Watch again`; Share link: `See all {41} Journal photos`, `Made with Teepee`, tag `Read only` |
+| Closing | `That’s the Trip.`; `The last photo each of you took.` / `The last photo you took.`; `Send to family`; `Watch again`; Share link: `See all {41} Journal photos`, `Made with Teepee`, `Teepee counts visits to this page.` `Privacy`, tag `Read only` |
 | Way in | `Trip wrapped`; `{24 nights} and {7 Stops}, looked back on.`; button `Watch it` |
 | Send sheet | title `Send to family`; `No Share link shows the Journal yet.`; `Set up a Share link` |
 | Close button label | `Close Trip wrapped` |

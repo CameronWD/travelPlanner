@@ -278,7 +278,7 @@ describe("PrivacyPage", () => {
     render(await PrivacyPage());
     const text = document.body.textContent!.replace(/\s+/g, " ");
     expect(text).toContain("Share visits.");
-    expect(text).toContain("which of its pages you opened (the trip, its photo album or its snack board)");
+    expect(text).toContain("which of its pages you opened (the trip, its photo album, its snack board or its Trip wrapped)");
     expect(text).not.toContain("two pages");
     expect(text).toContain("Your browser also keeps when you last visited that link");
     expect(text).toContain("a random code your browser makes up and keeps for that one link");

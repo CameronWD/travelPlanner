@@ -144,6 +144,8 @@ export const COPY = {
     again: "Watch again",
     seeAll: (n: number) => `See all ${thousands(n)} Journal ${n === 1 ? "photo" : "photos"}`,
     madeWith: "Made with Teepee",
+    counted: "Teepee counts visits to this page.",
+    privacy: "Privacy",
   },
   wayIn: {
     title: "Trip wrapped",

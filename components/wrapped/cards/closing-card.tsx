@@ -80,6 +80,12 @@ export function ClosingCard({
           <Link prefetch={false} className="tw-btn" style={{ flex: "none", marginTop: 12 }} href={actions.homeHref as Route}>
             {COPY.closing.madeWith}
           </Link>
+          <p className="tw-small" style={{ flex: "none", marginTop: 12, textAlign: "center" }}>
+            {COPY.closing.counted}{" "}
+            <Link prefetch={false} className="underline underline-offset-2" href="/privacy">
+              {COPY.closing.privacy}
+            </Link>
+          </p>
         </>
       )}
     </CardShell>

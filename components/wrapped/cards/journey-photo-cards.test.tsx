@@ -360,4 +360,16 @@ describe("ClosingCard", () => {
     expect(screen.queryByText("Send to family")).toBeNull();
     expect(screen.queryByText("Watch again")).toBeNull();
   });
+
+  it("says visits are counted, with the Privacy link, on a Share link", () => {
+    showClosing({ kind: "share", journalHref: "/share/x/journal", homeHref: "/" });
+    expect(screen.getByText("Teepee counts visits to this page.", { exact: false })).toHaveClass("tw-small");
+    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
+  });
+
+  it("says nothing about visit counting to a Traveller", () => {
+    showClosing(traveller([link]));
+    expect(screen.queryByText("Teepee counts visits to this page.", { exact: false })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Privacy" })).toBeNull();
+  });
 });
