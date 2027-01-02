@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+import { buildWrapped } from "./build";
+
 const mocks = vi.hoisted(() => ({
   trip: vi.fn(),
   members: vi.fn(),
@@ -102,6 +104,10 @@ describe("loadWrappedInput", () => {
 
   it("gives people in join order", async () => {
     mocks.members.mockResolvedValue([{ user: user("xanni", "xanni Smith") }, { user: user("cam", "Cam") }]);
+    mocks.entries.mockResolvedValue([
+      entry("2026-12-12", "cam", "image/jpeg", "/a"),
+      entry("2026-12-13", "xanni", "image/jpeg", "/b"),
+    ]);
 
     const input = await loadWrappedInput("t1", "cam");
 
@@ -112,6 +118,44 @@ describe("loadWrappedInput", () => {
       { id: "xanni", name: "xanni", initial: "X" },
       { id: "cam", name: "Cam", initial: "C" },
     ]);
+  });
+
+  it("gives every viewer the same people, whatever that viewer has given a Verdict on", async () => {
+    mocks.members.mockResolvedValue(["cam", "xanni", "jo"].map((id) => ({ user: user(id, id) })));
+    mocks.entries.mockResolvedValue([entry("2026-12-12", "cam", "image/jpeg", "/a")]);
+    mocks.snacks.mockResolvedValue([
+      snack({ id: "shared", verdicts: [{ authorId: "cam", score: 8, comment: "" }, { authorId: "xanni", score: 7, comment: "" }] }),
+      snack({ id: "jos", verdicts: [{ authorId: "jo", score: 3, comment: "" }] }),
+    ]);
+
+    for (const viewer of ["cam", "xanni", "jo"]) {
+      const input = await loadWrappedInput("t1", viewer);
+      expect(input?.people.map((p) => p.id)).toEqual(["cam", "xanni", "jo"]);
+      expect(buildWrapped(input!).people).toEqual(input!.people);
+    }
+  });
+
+  it("counts a Traveller whose only entry is kept off Share links", async () => {
+    mocks.members.mockResolvedValue([{ user: user("cam", "Cam") }]);
+    mocks.entries.mockImplementation(async ({ where }: { where: { hiddenFromShares?: boolean } }) =>
+      where.hiddenFromShares === false ? [] : [entry("2026-12-12", "cam", "image/jpeg", "/a")],
+    );
+
+    const input = await loadWrappedInput("t1", "xanni");
+
+    expect(input?.people.map((p) => p.id)).toEqual(["cam"]);
+  });
+
+  it("leaves out a member with nothing recorded, only a Skipped Verdict or only a file that is not an image", async () => {
+    mocks.members.mockResolvedValue(["cam", "idle", "skipper", "filer"].map((id) => ({ user: user(id, id) })));
+    mocks.entries.mockResolvedValue([entry("2026-12-12", "filer", "application/pdf", "/a")]);
+    mocks.snacks.mockResolvedValue([
+      snack({ verdicts: [{ authorId: "cam", score: 8, comment: "" }, { authorId: "skipper", score: null, comment: "" }] }),
+    ]);
+
+    const input = await loadWrappedInput("t1", "cam");
+
+    expect(input?.people.map((p) => p.id)).toEqual(["cam"]);
   });
 
   it("gives dated Stops in plan order, toned by sortOrder, without hidden ones", async () => {

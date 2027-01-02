@@ -969,7 +969,11 @@ export default async function SharePage({
               {key === "hero" && stage === "after" && shareLink.includeJournal && (
                 // A row of its own: the trip card is height: 100% of its cell and would push a sibling out of it.
                 <div className={cn("min-w-0", PLACEMENT.after.hero)}>
-                  <WrappedWayIn href={`/share/${token}/wrapped`} nights={totalNights} stops={stops.length} />
+                  <WrappedWayIn
+                    href={`/share/${token}/wrapped`}
+                    nights={totalNights}
+                    stops={scheduled.filter((s) => !v.hiddenStopIds.includes(s.id)).length}
+                  />
                 </div>
               )}
             </Fragment>

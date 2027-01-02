@@ -87,8 +87,8 @@ describe("buildWrapped", () => {
     expect(shown.filter((k) => k === "snack-top")).toHaveLength(1);
   });
 
-  it("leaves out a person with no entries and no scored Verdicts", () => {
-    expect(buildWrapped(input({ people: [sam, alex, jo] })).people).toEqual([sam, alex]);
+  it("takes the people it is given, one with nothing to show included", () => {
+    expect(buildWrapped(input({ people: [sam, alex, jo] })).people).toEqual([sam, alex, jo]);
   });
 
   it("still opens, routes and closes on a nearly empty Trip", () => {
@@ -99,7 +99,7 @@ describe("buildWrapped", () => {
 
   it("shows no Snack card when every Verdict is Skipped and nobody takes part", () => {
     const skipped = Array.from({ length: 9 }, (_, i) => snack(`Snack ${i}`, i + 1, [null, null]));
-    const built = buildWrapped(input({ journal: [], snacks: skipped, legs: [], items: [] }));
+    const built = buildWrapped(input({ people: [], journal: [], snacks: skipped, legs: [], items: [] }));
     expect(built.people).toEqual([]);
     expect(built.cards.map((c) => c.key)).toEqual(["opening", "route", "closing"]);
   });

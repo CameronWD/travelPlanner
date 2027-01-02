@@ -3,5 +3,7 @@
   "components/trips/polaroid.tsx",
   "components/trips/cover-stamp.tsx",
   "components/weather/**",
-  "components/wrapped/**"
+  "components/wrapped/cards/**",
+  "components/wrapped/wrapped.css",
+  "components/wrapped/wrapped-player.css"
 ]

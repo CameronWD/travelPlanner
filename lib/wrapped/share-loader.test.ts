@@ -154,6 +154,8 @@ describe("loadShareWrappedInput", () => {
   });
 
   it("names people as the link's other pages do, in join order, whatever showTravellers says", async () => {
+    mocks.snacks.mockResolvedValue([snack("both", { verdicts: [verdict(cam, 8), verdict(xanni, 7)] })]);
+
     const input = await loadShareWrappedInput(link({ showTravellers: false }));
 
     expect(mocks.members).toHaveBeenCalledWith(
@@ -166,11 +168,52 @@ describe("loadShareWrappedInput", () => {
   });
 
   it("never falls back to an email for a name", async () => {
-    mocks.members.mockResolvedValue([{ userId: "n", user: user("n", "", { email: "private@example.com" }) }]);
+    const unnamed = user("n", "", { email: "private@example.com" });
+    mocks.members.mockResolvedValue([{ userId: "n", user: unnamed }]);
+    mocks.snacks.mockResolvedValue([snack("theirs", { verdicts: [verdict(unnamed)] })]);
 
     const input = await loadShareWrappedInput(link());
 
     expect(input?.people).toEqual([{ id: "n", name: "Traveller", initial: "T" }]);
+  });
+
+  it("does not name a person whose only entry is kept off Share links, or dated outside the Trip", async () => {
+    journalRows(
+      entry("2026-12-12", "p1"),
+      entry("2026-12-13", "secret", { authorId: "xanni", author: xanni, hiddenFromShares: true }),
+      entry("2027-01-01", "stranded", { authorId: "xanni", author: xanni }),
+    );
+
+    const input = await loadShareWrappedInput(link());
+
+    expect(input?.people.map((p) => p.id)).toEqual(["cam"]);
+    expect(JSON.stringify(input)).not.toContain("xanni");
+  });
+
+  it("does not name a person whose only scored Verdict is on a Snack the link does not show", async () => {
+    journalRows(entry("2026-12-12", "p1"));
+    mocks.snacks.mockResolvedValue([snack("theirs", { verdicts: [verdict(xanni, 3)] })]);
+
+    const input = await loadShareWrappedInput(link());
+
+    expect(input?.people.map((p) => p.id)).toEqual(["cam"]);
+    expect(input?.snacks).toEqual([]);
+  });
+
+  it("names a person by a scored Verdict on a Snack the link shows, not by a Skipped one", async () => {
+    mocks.snacks.mockResolvedValue([snack("both")]);
+
+    const input = await loadShareWrappedInput(link());
+
+    expect(input?.people.map((p) => p.id)).toEqual(["cam"]);
+  });
+
+  it("leaves out a member with nothing recorded", async () => {
+    journalRows(entry("2026-12-12", "p1"));
+
+    const input = await loadShareWrappedInput(link());
+
+    expect(input?.people.map((p) => p.id)).toEqual(["cam"]);
   });
 
   it("gives dated Stops without a hidden Surprise Stop, nor its Changeover-day Snack", async () => {

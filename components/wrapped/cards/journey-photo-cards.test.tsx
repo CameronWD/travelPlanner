@@ -66,6 +66,7 @@ afterEach(() => {
   cleanup();
   dismissToast();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("OpeningCard", () => {
@@ -220,6 +221,29 @@ describe("JournalCard", () => {
     expect(screen.getByText("9 photos over 5 days.")).toBeInTheDocument();
   });
 
+  it.each([
+    [300, 130, "The Journal, start to finish."],
+    [41, 41, "Every photo, start to finish."],
+  ])("with %i photos shows %i and says so honestly", (count, shown, headline) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(346);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(506);
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(private measure: () => void) {}
+      observe() { this.measure(); }
+      disconnect() {}
+    });
+    const { container } = show(
+      <JournalCard
+        card={{ key: "journal", tone: "ink", photos: Array.from({ length: count }, () => polaroid), legend: [], foot: `${count} photos over 24 days.` }}
+        tripName={TRIP}
+        people={people}
+      />,
+    );
+    expect(container.querySelectorAll(".tw-photos img")).toHaveLength(shown);
+    expect(screen.getByRole("heading")).toHaveTextContent(headline);
+    expect(screen.getByText(`${count} photos over 24 days.`)).toBeInTheDocument();
+  });
+
   it("adds columns until the rows fit", () => {
     expect(gridColumns(42, 354, 600, 6)).toBe(6);
     expect(gridColumns(200, 354, 400, 6)).toBeGreaterThan(6);
@@ -372,6 +396,25 @@ describe("ClosingCard", () => {
     showClosing({ kind: "share", journalHref: "/share/x/journal", homeHref: "/" });
     expect(screen.getByText("Teepee counts visits to this page.", { exact: false })).toHaveClass("tw-small");
     expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
+  });
+
+  it("gives the Privacy link the card's own colour, underlined", () => {
+    showClosing({ kind: "share", journalHref: "/share/x/journal", homeHref: "/" });
+    expect(screen.getByRole("link", { name: "Privacy" })).toHaveClass("text-inherit", "underline");
+  });
+
+  it("leaves out the Journal link when the Share link has no Journal photo", () => {
+    show(
+      <ClosingCard
+        card={{ ...closing, line: null, polaroids: [], photoCount: 0 }}
+        tripName={TRIP}
+        people={people}
+        actions={{ kind: "share", journalHref: "/share/x/journal", homeHref: "/" }}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Made with Teepee" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Privacy" })).toBeInTheDocument();
   });
 
   it("says nothing about visit counting to a Traveller", () => {

@@ -197,6 +197,7 @@ async function loadPastHomeUncached(
   // Final spend derived values
   // ---------------------------------------------------------------------------
   const stopCount = datedStops.length;
+  const visibleStopCount = datedStops.filter((s) => !v.hiddenStopIds.includes(s.id)).length;
   const paidSoFarMinor = spend.paidSoFarMinor;
   const costTotalMinor = spend.costTotalMinor;
   const varianceMinor = spend.varianceMinor;
@@ -208,6 +209,7 @@ async function loadPastHomeUncached(
     grandTotal,
     mapStops,
     stopCount,
+    visibleStopCount,
     paidSoFarMinor,
     costTotalMinor,
     varianceMinor,

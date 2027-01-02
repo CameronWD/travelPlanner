@@ -67,6 +67,7 @@ export const COPY = {
   journal: {
     kicker: "The Journal",
     headline: "Every photo, start to finish.",
+    headlineSampled: "The Journal, start to finish.",
     foot: (photos: number, days: number) => `${count(photos, "photo")} over ${count(days, "day")}.`,
   },
   sameDay: {

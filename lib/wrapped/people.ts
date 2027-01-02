@@ -2,14 +2,6 @@ import { formatMonthYear, formatWeekdayLong, parseISODate } from "@/lib/dates";
 import { combinedOf } from "@/lib/snacks";
 import type { CountedSnack, WrappedInput, WrappedPerson, WrappedStop } from "./types";
 
-export function participants(input: WrappedInput): WrappedPerson[] {
-  return input.people.filter(
-    ({ id }) =>
-      input.journal.some((e) => e.authorId === id) ||
-      input.snacks.some((s) => s.verdicts.some((v) => v.authorId === id && v.score !== null)),
-  );
-}
-
 export function countedSnacks(input: WrappedInput, people: readonly WrappedPerson[]): CountedSnack[] {
   return input.snacks
     .filter((snack) => people.every((p) => snack.verdicts.some((v) => v.authorId === p.id)))

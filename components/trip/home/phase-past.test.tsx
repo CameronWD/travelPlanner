@@ -269,6 +269,15 @@ describe("PhasePast route map order (ADR 0038)", () => {
       expect(first.props).toMatchObject({ href: "/trips/trip-1/wrapped", stops: 0 });
     }
   });
+
+  it("leaves a Stop hidden by a Surprise out of the way in's count", async () => {
+    const { NO_SURPRISES } = await import("@/lib/surprise-visibility");
+    loadSurpriseVisibilityMock.mockResolvedValueOnce({ ...NO_SURPRISES, hiddenStopIds: ["b"] });
+    const stop = (id: string, n: number) =>
+      ({ id, name: id, lat: null, lng: null, timezone: "Europe/Rome", arriveDate: `2026-01-0${n}`, departDate: `2026-01-0${n + 1}`, sortOrder: n });
+    stopFindManyMock.mockResolvedValue([stop("a", 1), stop("b", 3), stop("c", 5)]);
+    expect(findElementByType(await renderPast(), WrappedWayIn)!.props.stops).toBe(2);
+  });
 });
 
 // ---------------------------------------------------------------------------

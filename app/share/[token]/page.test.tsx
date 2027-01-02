@@ -1251,6 +1251,12 @@ describe("SharePage — the way in to Trip wrapped (spec 2027-01-02 §1)", () =>
     expect(hero.nextElementSibling!.contains(wayIn())).toBe(true);
   });
 
+  it("counts the Stops its opening card counts: dated, and not inside a Surprise", async () => {
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s2"] }));
+    await renderStage("after", {}, [{ ...STOPS[1], id: "s3", name: "Oslo", arriveDate: null, departDate: null, sortOrder: 2 }]);
+    expect(screen.getByText("3 nights and 1 Stop, looked back on.")).toBeInTheDocument();
+  });
+
   it("is absent when the link does not share the Journal", async () => {
     await renderStage("after", { includeJournal: false });
     expect(wayIn()).toBeNull();

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: {} }));
 
-const { toLegs, toPerson, toStops } = await import("./input-parts");
+const { takingPart, toLegs, toPerson, toStops } = await import("./input-parts");
 
 const stop = (id: string, sortOrder: number) => ({
   id,
@@ -17,6 +17,15 @@ const stop = (id: string, sortOrder: number) => ({
 describe("toPerson", () => {
   it("takes the first word of the display name, and its first letter upper-cased", () => {
     expect(toPerson("c", "cam the man")).toEqual({ id: "c", name: "cam", initial: "C" });
+  });
+});
+
+describe("takingPart", () => {
+  const people = ["a", "b", "c", "d"].map((id) => toPerson(id, id));
+
+  it("keeps, in join order, people with an entry or a scored Verdict", () => {
+    const verdicts = [{ authorId: "b", score: 0 }, { authorId: "c", score: null }];
+    expect(takingPart(people, [{ authorId: "d" }], verdicts).map((p) => p.id)).toEqual(["b", "d"]);
   });
 });
 

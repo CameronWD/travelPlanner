@@ -5,7 +5,7 @@ import { orderPlanStops } from "@/lib/plan-order";
 import { snackStop } from "@/lib/snacks";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { TRAVELLER_SELECT, travellerFirstName, type TravellerLike } from "@/lib/traveller";
-import { toLegs, toPerson, toStops } from "@/lib/wrapped/input-parts";
+import { takingPart, toLegs, toPerson, toStops } from "@/lib/wrapped/input-parts";
 import type { WrappedInput, WrappedPerson, WrappedPhoto } from "@/lib/wrapped/types";
 
 const photo = (url: string): WrappedPhoto => ({ url, smallUrl: smallPhotoUrl(url) });
@@ -74,6 +74,7 @@ export async function loadWrappedInput(tripId: string, viewerId: string): Promis
     }),
   ]);
 
+  const imageEntries = entries.filter((e) => e.photo.mime.startsWith("image/"));
   const judged = snacks.filter((s) => s.verdicts.some((v) => v.authorId === viewerId));
   const attachments = judged.length
     ? await db.attachment.findMany({
@@ -100,12 +101,15 @@ export async function loadWrappedInput(tripId: string, viewerId: string): Promis
       endDate: trip.endDate ?? trip.startDate,
       homeName: trip.homeName,
     },
-    people: members.map((m) => toWrappedPerson(m.user)),
+    // From every Snack, not `judged`: who takes part must be the same for every viewer.
+    people: takingPart(
+      members.map((m) => toWrappedPerson(m.user)),
+      imageEntries,
+      snacks.flatMap((s) => s.verdicts),
+    ),
     stops: toStops(orderPlanStops(dated), visibility.hiddenStopIds),
     legs: toLegs(transports, stops, trip),
-    journal: entries
-      .filter((e) => e.photo.mime.startsWith("image/"))
-      .map((e) => ({ date: e.date, authorId: e.authorId, caption: e.body, photo: photo(e.photo.url) })),
+    journal: imageEntries.map((e) => ({ date: e.date, authorId: e.authorId, caption: e.body, photo: photo(e.photo.url) })),
     snacks: judged.map((s) => {
       // Resolved against every dated Stop, then hidden: filtering first would move a Changeover-day Snack to the visible Stop.
       const stopId = snackStop(s.date, s.stopId, stops)?.id ?? null;

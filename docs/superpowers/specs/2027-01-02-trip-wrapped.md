@@ -141,7 +141,7 @@ All lines live in `lib/wrapped/copy.ts`. `{}` marks a value. Curly quotes and ap
 | Numbers | kicker `The numbers`; `{35,300} km`; `{88}% of the way round the Earth. Mostly sitting down.` or `{1.4} times round the Earth. Mostly sitting down.`; right label `Once round the Earth` |
 | Numbers tiles | FLIGHT `in the air` / `{2 flights}, {32,600} km`; TRAIN `on trains`; BUS `on buses`; CAR `in a car`; FERRY `on a ferry`; WALK `on foot`; `longest leg` / `shortest leg` with `{Paris} → {Strasbourg}` |
 | Numbers footnote | `Times marked ≈ are estimates from distance and type of travel.` |
-| Every photo | kicker `The Journal`; headline `Every photo, start to finish.`; foot `{41 photos} over {24 days}.` |
+| Every photo | kicker `The Journal`; headline `Every photo, start to finish.`, or `The Journal, start to finish.` when the grid shows a sample; foot `{41 photos} over {24 days}.` |
 | Same day | kicker `Same day, two views`; heading `{Thursday 17 December}, {Vienna}` (no Stop: the date alone); foot `The day you both wrote the most.`; three or more: `The day most of you posted.` |
 | Joint favourite | kicker `Your joint favourite`; foot `You gave the same score {3 times} in {37 Snacks}. This was the best of them.` when this Snack is one of them; else `You gave the same score {3 times} in {37 Snacks}.`; none identical: `{37 Snacks}, and you never once gave the same score.` |
 | Top 5 | kicker `{Sam}’s top {5}` (the number of rows); headline `{Sam} liked nearly everything.` (higher average, gap ≥ 0.5, two people) / `{Alex}, harder to please.` (lower) / `{Sam}’s five best.` (otherwise, 5 rows) / `{Sam}’s favourites.` (otherwise, fewer rows) |

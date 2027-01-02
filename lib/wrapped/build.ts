@@ -1,11 +1,11 @@
 import { busiestCard, numbersCard, routeCard } from "./journey-cards";
-import { countedSnacks, participants } from "./people";
+import { countedSnacks } from "./people";
 import { closingCard, journalCard, openingCard, sameDayCard } from "./photo-cards";
 import { ateBestCard, bottomCard, jointCard, splitCard, topCards } from "./snack-cards";
 import type { WrappedCard, WrappedInput, WrappedPerson } from "./types";
 
 export function buildWrapped(input: WrappedInput): { cards: WrappedCard[]; people: WrappedPerson[] } {
-  const people = participants(input);
+  const { people } = input;
   const snacks = countedSnacks(input, people);
   const split = splitCard(snacks, people, input.stops);
   const cards: (WrappedCard | null)[] = [

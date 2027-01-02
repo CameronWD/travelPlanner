@@ -8,7 +8,7 @@ import { loadShareSnacks } from "@/lib/share/snacks";
 import { scheduledShareStops } from "@/lib/share/view";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
-import { toLegs, toPerson, toStops } from "@/lib/wrapped/input-parts";
+import { takingPart, toLegs, toPerson, toStops } from "@/lib/wrapped/input-parts";
 import type { WrappedInput } from "@/lib/wrapped/types";
 
 // The caller has resolved `link` with findShareLink and checked includeJournal.
@@ -72,13 +72,28 @@ export async function loadShareWrappedInput(link: {
       : null,
   ]);
 
+  const shownSnacks = snacks.map((s) => ({
+    id: s.id,
+    date: s.date,
+    name: s.name,
+    stopId: s.stop?.id ?? null,
+    createdAt: s.createdAt,
+    photo: s.photo && { url: s.photo.url, smallUrl: s.photo.smallUrl },
+    verdicts: s.verdicts.flatMap((v) => (v.hidden ? [] : [{ authorId: v.author.id, score: v.score, comment: v.comment }])),
+  }));
+
   return {
     audience: "share",
     trip: { name: trip.name, startDate, endDate, homeName: trip.homeName },
-    people: members.map((m) => {
-      const { id, name } = shareTraveller(m.user, { token, showPhoto: false });
-      return toPerson(id, name);
-    }),
+    // Only what this link shows: a name with nothing behind it would say who is going.
+    people: takingPart(
+      members.map((m) => {
+        const { id, name } = shareTraveller(m.user, { token, showPhoto: false });
+        return toPerson(id, name);
+      }),
+      entries,
+      shownSnacks.flatMap((s) => s.verdicts),
+    ),
     stops: toStops(scheduled, visibility.hiddenStopIds),
     legs: transports && toLegs(transports, stops, trip),
     journal: [...entries]
@@ -87,15 +102,7 @@ export async function loadShareWrappedInput(link: {
         const url = `/share/${token}/journal-photo/${e.photoId}`;
         return { date: e.date, authorId: e.authorId, caption: e.body, photo: { url, smallUrl: `${url}?size=sm` } };
       }),
-    snacks: snacks.map((s) => ({
-      id: s.id,
-      date: s.date,
-      name: s.name,
-      stopId: s.stop?.id ?? null,
-      createdAt: s.createdAt,
-      photo: s.photo && { url: s.photo.url, smallUrl: s.photo.smallUrl },
-      verdicts: s.verdicts.flatMap((v) => (v.hidden ? [] : [{ authorId: v.author.id, score: v.score, comment: v.comment }])),
-    })),
+    snacks: shownSnacks,
     items: items && items.map((i) => ({ date: i.date!, title: i.title, startTime: i.startTime, category: i.category })),
   };
 }

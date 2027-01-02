@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { byRecency, countedSnacks, longDate, oneDecimal, participants, stopForDate } from "./people";
+import { byRecency, countedSnacks, longDate, oneDecimal, stopForDate } from "./people";
 import type { WrappedInput, WrappedPerson, WrappedSnack, WrappedStop, WrappedVerdict } from "./types";
 
 const person = (id: string): WrappedPerson => ({ id, name: id.toUpperCase(), initial: id[0].toUpperCase() });
@@ -35,19 +35,6 @@ const stop = (id: string, arriveDate: string, departDate: string): WrappedStop =
   arriveDate,
   departDate,
   tone: "sky",
-});
-
-describe("participants", () => {
-  it("keeps, in join order, people with an entry or a scored Verdict", () => {
-    const result = participants(
-      input({
-        people: [person("a"), person("b"), person("c")],
-        journal: [{ date: "2026-12-02", authorId: "c", caption: "", photo: { url: "u", smallUrl: "s" } }],
-        snacks: [snack("s", [verdict("a", 0), verdict("b", null)])],
-      }),
-    );
-    expect(result.map((p) => p.id)).toEqual(["a", "c"]);
-  });
 });
 
 describe("countedSnacks", () => {

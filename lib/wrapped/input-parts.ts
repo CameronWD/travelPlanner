@@ -7,6 +7,15 @@ export function toPerson(id: string, displayName: string): WrappedPerson {
   return { id, name, initial: [...name][0]!.toUpperCase() };
 }
 
+export function takingPart(
+  people: readonly WrappedPerson[],
+  entries: readonly { authorId: string }[],
+  verdicts: readonly { authorId: string; score: number | null }[],
+): WrappedPerson[] {
+  const ids = new Set([...entries, ...verdicts.filter((v) => v.score !== null)].map((r) => r.authorId));
+  return people.filter((p) => ids.has(p.id));
+}
+
 export function toStops(
   stops: readonly { id: string; name: string; arriveDate: string; departDate: string; sortOrder: number }[],
   hiddenStopIds: readonly string[],

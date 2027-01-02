@@ -85,6 +85,7 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
     grandTotal,
     mapStops,
     stopCount,
+    visibleStopCount,
     paidSoFarMinor,
     costTotalMinor,
     varianceMinor,
@@ -171,7 +172,7 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
     />
   );
 
-  const wrappedWayIn = <WrappedWayIn href={tripPath(ref, "/wrapped")} nights={totalNights} stops={stopCount} />;
+  const wrappedWayIn = <WrappedWayIn href={tripPath(ref, "/wrapped")} nights={totalNights} stops={visibleStopCount} />;
 
   const ctas = (
     <div className={PAST_CTAS_ROW_CLASS}>

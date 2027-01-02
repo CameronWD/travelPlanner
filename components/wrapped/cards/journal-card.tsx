@@ -46,7 +46,8 @@ export function JournalCard({
   const legendRef = useRef<HTMLDivElement>(null);
   const count = card.photos.length;
   const [{ columns, shown }, setLayout] = useState({ columns: MIN_COLUMNS, shown: count });
-  const photos = shown < count ? Array.from({ length: shown }, (_, i) => card.photos[Math.floor((i * count) / shown)]) : card.photos;
+  const sampled = shown < count;
+  const photos = sampled ? Array.from({ length: shown }, (_, i) => card.photos[Math.floor((i * count) / shown)]) : card.photos;
 
   useEffect(() => {
     const area = areaRef.current;
@@ -64,7 +65,7 @@ export function JournalCard({
   return (
     <CardShell tone={card.tone} label={COPY.journal.kicker} tripName={tripName} people={people}>
       <p className="tw-kicker">{COPY.journal.kicker}</p>
-      <h2 className="tw-h tw-h--xl" style={{ marginTop: 10 }}>{COPY.journal.headline}</h2>
+      <h2 className="tw-h tw-h--xl" style={{ marginTop: 10 }}>{sampled ? COPY.journal.headlineSampled : COPY.journal.headline}</h2>
       {/* The area's height comes from the card, never from the grid, so adding columns cannot feed back into the measurement. */}
       <div ref={areaRef} style={{ flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column" }}>
         <div className="tw-photos" style={{ marginTop: GRID_TOP, gap: GAP, gridTemplateColumns: `repeat(${columns},minmax(0,1fr))` }}>
