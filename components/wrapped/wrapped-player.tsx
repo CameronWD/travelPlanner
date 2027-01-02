@@ -51,16 +51,23 @@ export function WrappedPlayer({
   const router = useAppRouter();
   const total = slides.length;
   const [view, setView] = React.useState<View>({ index: 0, from: null, entering: true });
-  const { index, from, entering } = view;
+  const { from, entering } = view;
+  const clamp = (i: number) => Math.max(0, Math.min(i, total - 1));
+  const index = clamp(view.index);
   const cardRef = React.useRef<HTMLDivElement>(null);
   const trackRef = React.useRef<HTMLDivElement>(null);
   const gestureRef = React.useRef<Gesture | null>(null);
   const draggedRef = React.useRef(false);
+  const pressedBlackRef = React.useRef(false);
 
-  const goTo = (next: number) =>
-    setView((v) => (next === v.index || next < 0 || next >= total ? v : { index: next, from: v.index, entering: true }));
-  const step = (by: 1 | -1) =>
-    setView((v) => (v.index + by < 0 || v.index + by >= total ? v : { index: v.index + by, from: v.index, entering: true }));
+  const turn = (target: (at: number) => number) =>
+    setView((v) => {
+      const at = clamp(v.index);
+      const next = target(at);
+      return next === at || next < 0 || next >= total ? v : { index: next, from: at, entering: true };
+    });
+  const goTo = (next: number) => turn(() => next);
+  const step = (by: 1 | -1) => turn((at) => at + by);
   const close = () => router.replace(closeHref as Route);
 
   React.useEffect(() => {
@@ -164,16 +171,18 @@ export function WrappedPlayer({
     trackRef.current?.style.setProperty("--drag", `${atEdge ? dx * EDGE_RESISTANCE : dx}px`);
   }
 
-  function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
+  const onRelease = React.useEffectEvent((e: PointerEvent) => {
     const gesture = gestureRef.current;
-    if (!gesture || gesture.pointerId !== e.pointerId) return;
+    const card = cardRef.current;
+    if (!card || !gesture || gesture.pointerId !== e.pointerId) return;
     release();
-    const box = e.currentTarget.getBoundingClientRect();
+    if (e.type === "pointercancel") return;
+    const box = card.getBoundingClientRect();
     const dx = e.clientX - gesture.x;
     const dy = e.clientY - gesture.y;
     const axis = gesture.axis ?? axisOf(dx, dy);
     if (axis === null) {
-      if (gesture.tappable) step(e.clientX - box.left < box.width / 3 ? -1 : 1);
+      if (gesture.tappable && card.contains(e.target as Node)) step(e.clientX - box.left < box.width / 3 ? -1 : 1);
     } else if (axis === "x") {
       const distance = Math.abs(dx);
       const flicked = distance > FLICK_MIN_PX && distance / (performance.now() - gesture.startedAt) > FLICK_PX_PER_MS;
@@ -181,17 +190,25 @@ export function WrappedPlayer({
     } else if (dy > CLOSE_PULL_PX && gesture.canPullClosed) {
       close();
     }
-  }
+  });
 
-  function onPointerCancel(e: React.PointerEvent<HTMLDivElement>) {
-    if (gestureRef.current?.pointerId === e.pointerId) release();
-  }
+  // On window, because a press can leave the card before it is captured and then never reports back to it.
+  React.useEffect(() => {
+    const listener = (e: PointerEvent) => onRelease(e);
+    window.addEventListener("pointerup", listener, true);
+    window.addEventListener("pointercancel", listener, true);
+    return () => {
+      window.removeEventListener("pointerup", listener, true);
+      window.removeEventListener("pointercancel", listener, true);
+    };
+  }, []);
 
   return (
     <div
       className="tw-player"
-      onPointerDownCapture={() => {
+      onPointerDownCapture={(e) => {
         draggedRef.current = false;
+        pressedBlackRef.current = e.target === e.currentTarget;
       }}
       onClickCapture={(e) => {
         // A drag can still end in a click, on the button it began on or on the black. Keyboard clicks have detail 0.
@@ -200,7 +217,7 @@ export function WrappedPlayer({
         e.stopPropagation();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (pressedBlackRef.current && e.target === e.currentTarget) close();
       }}
       onDragStart={(e) => e.preventDefault()}
     >
@@ -209,8 +226,6 @@ export function WrappedPlayer({
         className="tw-player-card"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
       >
         <div
           ref={trackRef}

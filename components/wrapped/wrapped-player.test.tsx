@@ -227,10 +227,56 @@ describe("WrappedPlayer closing", () => {
     renderPlayer();
     fireEvent.click(slide(1));
     expect(closedTo()).toEqual([]);
-    fireEvent.click(stage());
+    fireEvent.pointerDown(stage(), { pointerId: 1, button: 0, clientX: 600, clientY: 300 });
+    fireEvent.pointerUp(stage(), { pointerId: 1, button: 0, clientX: 600, clientY: 300 });
+    fireEvent.click(stage(), { detail: 1 });
     fireEvent.click(screen.getByText("close 1"));
     expect(closedTo()).toEqual(["/trips/t1", "/trips/t1"]);
   });
+});
+
+describe("WrappedPlayer presses that leave the card before they count as a drag", () => {
+  const at = (clientX: number, pointerId = 1) => ({ pointerId, button: 0, clientX, clientY: 300 });
+
+  it("ends the gesture when it is released on the black", () => {
+    renderPlayer();
+    const track = document.querySelector<HTMLElement>(".tw-player-track")!;
+    fireEvent.pointerDown(slide(1), at(WIDTH - 4));
+    fireEvent.pointerUp(stage(), at(WIDTH + 4));
+    fireEvent.pointerMove(slide(1), at(250));
+    expect(track.style.getPropertyValue("--drag")).toBe("");
+    expect(current()).toBe("slide-1");
+    fireEvent.pointerDown(slide(1), at(350, 2));
+    fireEvent.pointerUp(slide(1), at(350, 2));
+    expect(current()).toBe("slide-2");
+  });
+
+  it("ends the gesture when it is cancelled on the black", () => {
+    renderPlayer();
+    const track = document.querySelector<HTMLElement>(".tw-player-track")!;
+    fireEvent.pointerDown(slide(1), at(WIDTH - 4));
+    fireEvent.pointerCancel(stage(), at(WIDTH + 4));
+    fireEvent.pointerMove(slide(1), at(250));
+    expect(track.style.getPropertyValue("--drag")).toBe("");
+  });
+
+  it("does not close from a press that began on the card", () => {
+    renderPlayer();
+    fireEvent.pointerDown(slide(1), at(WIDTH - 4));
+    fireEvent.pointerUp(stage(), at(WIDTH + 4));
+    fireEvent.click(stage(), { detail: 1 });
+    expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+it("stays on the last card when a refresh drops one", () => {
+  const { rerender } = renderPlayer(slideCount(4));
+  for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
+  expect(current()).toBe("slide-4");
+  rerender(<WrappedPlayer slides={slideCount(2)} closeHref="/trips/t1" />);
+  expect(current()).toBe("slide-2");
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  expect(current()).toBe("slide-1");
 });
 
 describe("WrappedPlayer keyboard", () => {
