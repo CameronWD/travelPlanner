@@ -8,6 +8,7 @@ const ENTRIES = [
   "app/share/[token]/page.tsx",
   "app/share/[token]/journal-photo/[attachmentId]/route.ts",
   "app/share/[token]/traveller-photo/[userId]/route.ts",
+  "lib/wrapped/share-loader.ts",
 ];
 const FORBIDDEN = ["lib/auth/auth.ts", "lib/guards.ts"];
 
